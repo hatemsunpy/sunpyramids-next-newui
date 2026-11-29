@@ -297,7 +297,14 @@ export function HomePage({
       ) : null}
 
       <section className="home-help-section-v2 container-shell">
-        <div className="home-help-panel-v2"><SectionEyebrow>{labels.help}</SectionEyebrow><h2>{copy.needHelp}</h2><Activity mode="visible"><HomeNeedHelpForm locale={locale} /></Activity></div>
+        <div className="home-help-panel-v2">
+          <div className="home-help-panel-v2__background" aria-hidden="true">
+            <Image src="/images/linearNeedHelp-repaired.webp" alt="" fill loading="lazy" />
+          </div>
+          <SectionEyebrow>{labels.help}</SectionEyebrow>
+          <h2>{copy.needHelp}</h2>
+          <Activity mode="visible"><HomeNeedHelpForm locale={locale} /></Activity>
+        </div>
       </section>
 
       <div className="home-partners-carousel">

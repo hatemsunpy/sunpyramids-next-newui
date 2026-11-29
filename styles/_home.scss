@@ -2335,8 +2335,21 @@
   box-shadow: 0 0 0 64px rgb(255 255 255 / 5%), 0 0 0 128px rgb(255 255 255 / 4%);
 }
 
-.home-page--redesign .home-help-panel-v2 {
-  background: linear-gradient(rgb(22 58 150 / 75%), rgb(22 58 150 / 75%)), url("/images/linearNeedHelp-repaired.png") center / cover no-repeat;
+.home-help-panel-v2__background {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  img {
+    object-fit: cover;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(22 58 150 / 75%);
+  }
 }
 
 .home-page--redesign .home-help-panel-v2::after {

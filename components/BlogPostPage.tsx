@@ -1,3 +1,4 @@
+import "@/styles/blog-post.scss";
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
 import { BlogCard } from "@/components/BlogCard";
