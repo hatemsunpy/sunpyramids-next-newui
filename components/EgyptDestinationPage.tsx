@@ -49,14 +49,14 @@ export async function EgyptDestinationPage({ locale }: { locale: Locale }) {
     <SiteShell locale={locale} taxonomy={taxonomy}>
       <JsonLd schema={destination.seo?.structure_schema} />
       <main className={directory.directory}>
-        <header className={directory.hero}>
+        <header className={`${directory.hero} destination-hero`}>
           <picture className={directory.heroPhoto}>
             {mobileBanner && mobileBanner !== banner && (
               <source media="(max-width: 640px)" srcSet={`${responsiveImageSource(mobileBanner, 640)} 640w, ${responsiveImageSource(mobileBanner, 828)} 828w`} sizes="100vw" />
             )}
             <Image src={banner} alt="" fill sizes="100vw" fetchPriority="high" loading="eager" />
           </picture>
-          <div className={`${directory.wrap} ${directory.heroContent}`}>
+          <div className={`${directory.wrap} ${directory.heroContent} destination-hero-copy`}>
             <nav className={directory.breadcrumb} aria-label={copy.destinations}>
               <Link href={withLocale("/", locale)}>{copy.home}</Link>
               <ChevronRight size={15} aria-hidden="true" />

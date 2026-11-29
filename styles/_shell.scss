@@ -96,7 +96,7 @@
 
 .site-shell-v2 .header-inline-nav > a,
 .site-shell-v2 .desktop-nav > a,
-.site-shell-v2 .dropdown > button {
+.site-shell-v2 .dropdown > .nav-dropdown-head {
   position: relative;
   min-height: 44px;
   border: 0;
@@ -110,10 +110,7 @@
   transition: color 180ms ease, background 180ms ease;
 }
 
-.site-shell-v2 .header-inline-nav > a:hover,
-.site-shell-v2 .desktop-nav > a:hover,
-.site-shell-v2 .dropdown > button:hover,
-.site-shell-v2 .dropdown-open > button {
+.site-shell-v2 .header-inline-nav > a:hover {
   background: var(--spt-anchor-soft);
   color: var(--spt-anchor);
 }
@@ -366,7 +363,7 @@
 }
 
 .site-shell-v2 .mobile-links > a,
-.site-shell-v2 .mobile-tour-group > summary {
+.site-shell-v2 .mobile-nav-group__link {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -380,22 +377,14 @@
   cursor: pointer;
 }
 
-.site-shell-v2 .mobile-tour-group > summary {
-  list-style: none;
-}
-
-.site-shell-v2 .mobile-tour-group > summary::-webkit-details-marker {
-  display: none;
-}
-
-.site-shell-v2 .mobile-tour-group > div {
+.site-shell-v2 .mobile-nav-group__panel {
   display: grid;
   gap: 0.35rem;
   padding: 0.65rem 0.25rem 0.75rem 1rem;
   background: #f7f8fb;
 }
 
-.site-shell-v2 .mobile-tour-group > div a {
+.site-shell-v2 .mobile-nav-group__panel a {
   min-height: 44px;
   padding: 0.65rem;
   color: var(--spt-anchor);

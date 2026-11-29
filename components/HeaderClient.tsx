@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { ApiList, ApiPage, Locale } from "@/types/api";
 import type { EgyptToursMenuChild } from "@/lib/egypt-tours-menu";
 import { apiGet } from "@/lib/client-api";
-import { DESTINATION_DIRECTORY_LINKS, countryDestinationHref, countryDestinationPreviewPhoto, destinationsPath, jordanDestinationSlug } from "@/lib/destination-links";
+import { DESTINATION_DIRECTORY_LINKS, countryDestinationHref, countryDestinationPreviewPhoto, destinationsPath, egyptDestinationPath, jordanDestinationSlug } from "@/lib/destination-links";
 import { multiCountryChildPath } from "@/components/multi-country/routes";
 import { stripLocale, withLocale } from "@/lib/locales";
 import { LanguageCurrencyModal, LanguageCurrencyTrigger } from "@/components/LanguageCurrencyModal";
@@ -154,6 +154,36 @@ const destinationPreviewQuery = new URLSearchParams({ page_limit: "20" });
 for (const [, slug] of DESTINATION_DIRECTORY_LINKS) destinationPreviewQuery.append("slug[]", slug);
 destinationPreviewQuery.append("slug[]", jordanDestinationSlug);
 
+// A mobile row keeps the section label navigable while the adjacent
+// disclosure only expands the panel, so no control nests inside another.
+function MobileNavGroup({ label, href, current, active, onNavigate, children }: {
+  label: string;
+  href: string;
+  current: boolean;
+  active: boolean;
+  onNavigate: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`mobile-nav-group${active ? " nav-item-active" : ""}`}>
+      <Link
+        className="mobile-nav-group__link"
+        href={href}
+        aria-current={current ? "page" : undefined}
+        onClick={onNavigate}
+      >
+        <span>{label}</span>
+      </Link>
+      <details className="mobile-nav-group__details">
+        <summary aria-label={label}>
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" /></svg>
+        </summary>
+        <div className="mobile-nav-group__panel">{children}</div>
+      </details>
+    </div>
+  );
+}
+
 function DestinationsNavigation({ locale, pathname, uiLabels, closeMenu }: {
   locale: Locale;
   pathname: string;
@@ -221,19 +251,19 @@ function DestinationsNavigation({ locale, pathname, uiLabels, closeMenu }: {
 
   if (closeMenu) {
     return (
-      <details className={`mobile-tour-group${destinationsActive ? " nav-item-active" : ""}`}>
-        <summary>
-          <span>{uiLabels.destinations}</span>
-          <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" /></svg>
-        </summary>
-        <div>
-          {items.map(({ href, label, active }) => (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={closeMenu}>
-              {label}<ArrowIcon />
-            </Link>
-          ))}
-        </div>
-      </details>
+      <MobileNavGroup
+        label={uiLabels.destinations}
+        href={withLocale(destinationsPath, locale)}
+        current={directoryCurrent}
+        active={destinationsActive}
+        onNavigate={closeMenu}
+      >
+        {items.map(({ href, label, active }) => (
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={closeMenu}>
+            {label}<ArrowIcon />
+          </Link>
+        ))}
+      </MobileNavGroup>
     );
   }
 
@@ -281,26 +311,40 @@ function DestinationsNavigation({ locale, pathname, uiLabels, closeMenu }: {
         links[next]?.focus();
       }}
     >
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-haspopup="menu"
-        onClick={(event) => {
-          clearCloseTimer();
-          if (open && openedByHover.current && event.detail > 0) {
-            openedByHover.current = false;
-          } else if (open) {
+      <div className="nav-dropdown-head">
+        <Link
+          className="nav-dropdown-head__label"
+          href={withLocale(destinationsPath, locale)}
+          aria-current={directoryCurrent ? "page" : undefined}
+          onClick={() => {
+            clearCloseTimer();
             setOpen(false);
-          } else {
-            openMenu();
-          }
-        }}
-      >
-        {uiLabels.destinations}
-        <svg className="dropdown-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" /></svg>
-      </button>
+          }}
+        >
+          {uiLabels.destinations}
+        </Link>
+        <button
+          ref={triggerRef}
+          type="button"
+          className="nav-dropdown-head__toggle"
+          aria-label={uiLabels.destinations}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            clearCloseTimer();
+            if (open && openedByHover.current && event.detail > 0) {
+              openedByHover.current = false;
+            } else if (open) {
+              setOpen(false);
+            } else {
+              openMenu();
+            }
+          }}
+        >
+          <svg className="dropdown-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" /></svg>
+        </button>
+      </div>
       <div
         className="dropdown-panel destination-dropdown-panel"
         id={panelId}
@@ -360,14 +404,18 @@ function NavDropdown({
 }) {
   const copy: Record<string, string> = uiLabels;
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   const currentActiveLink = activeTourLink(pathname, multiCountryChildren);
   const [hoveredKey, setHoveredKey] = useState<TourLinkKey>(
     currentActiveLink ? currentActiveLink[0] : "oneDay"
   );
   const [hoveredChild, setHoveredChild] = useState<EgyptToursMenuChild | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openedByHover = useRef(false);
   const active = activeTourLink(pathname, multiCountryChildren) !== undefined || stripLocale(pathname).startsWith("/tour/");
+  const egyptToursCurrent = stripLocale(pathname).replace(/\/$/, "") === egyptDestinationPath;
 
   // When the menu opens, reflect the current Egypt Tours section
   // instead of a stale hover from a previous page.
@@ -399,16 +447,20 @@ function NavDropdown({
     }
   };
 
-  const handleMouseEnter = () => {
+  const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return;
     clearCloseTimeout();
-    if (!open) syncHoveredToRoute();
+    if (open) return;
+    openedByHover.current = true;
+    syncHoveredToRoute();
     setOpen(true);
   };
 
-  const handleMouseLeave = () => {
+  const handlePointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return;
     clearCloseTimeout();
     timeoutRef.current = setTimeout(() => {
-      setOpen(false);
+      if (!containerRef.current?.querySelector(":focus-visible")) setOpen(false);
     }, 180);
   };
 
@@ -467,39 +519,53 @@ function NavDropdown({
     <div
       className={`dropdown ${open ? "dropdown-open" : ""} ${active ? "nav-item-active" : ""}`}
       ref={containerRef}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
       onBlur={handleFocusOut}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
           clearCloseTimeout();
           setOpen(false);
-          containerRef.current?.querySelector("button")?.focus();
+          toggleRef.current?.focus();
         }
       }}
     >
-      <button
-        type="button"
-        aria-current={active ? "page" : undefined}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => {
-          clearCloseTimeout();
-          if (!open) syncHoveredToRoute();
-          setOpen((value) => !value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
+      <div className="nav-dropdown-head">
+        <Link
+          className="nav-dropdown-head__label"
+          href={withLocale(egyptDestinationPath, locale)}
+          aria-current={egyptToursCurrent ? "page" : undefined}
+          onClick={() => {
             clearCloseTimeout();
             setOpen(false);
-            event.currentTarget.focus();
-          }
-        }}
-      >
-        {copy.egyptTours}
-        <svg className="dropdown-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" /></svg>
-      </button>
-      <div className={`dropdown-panel dropdown-panel--with-preview ${hasChildMenus ? "dropdown-panel--with-children" : ""}`} role="menu">
+          }}
+        >
+          {copy.egyptTours}
+        </Link>
+        <button
+          ref={toggleRef}
+          type="button"
+          className="nav-dropdown-head__toggle"
+          aria-label={copy.egyptTours}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            clearCloseTimeout();
+            if (open && openedByHover.current && event.detail > 0) {
+              openedByHover.current = false;
+              return;
+            }
+            openedByHover.current = false;
+            if (!open) syncHoveredToRoute();
+            setOpen((value) => !value);
+          }}
+        >
+          <svg className="dropdown-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" /></svg>
+        </button>
+      </div>
+      <div id={panelId} className={`dropdown-panel dropdown-panel--with-preview ${hasChildMenus ? "dropdown-panel--with-children" : ""}`} role="menu" aria-label={copy.egyptTours} hidden={!open}>
         <div className="dropdown-panel__links">
           {tourLinks.map(([key, href]) => {
             if (key === "multiCountry" && !hasMultiCountry) return null;
@@ -741,54 +807,55 @@ export function HeaderClient({
         shoreExcursions: [],
       };
       return (
-        <details className={`mobile-tour-group ${toursActive ? "nav-item-active" : ""}`} key={key}>
-          <summary aria-current={toursActive ? "page" : undefined}>
-            <span>{copy.egyptTours}</span>
-            <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" /></svg>
-          </summary>
-          <div>
-            {tourLinks.map(([tourKey, tourHref]) => {
-              const children = mobileChildrenByKey[tourKey] ?? [];
-              if (tourKey === "multiCountry" && !categories.some((category) => category.slug === "middle-east-tours")) return null;
-              if (children.length === 0) {
-                return (
-                  <Link key={tourHref} href={withLocale(tourHref, locale)} aria-current={isActivePath(pathname, tourHref) ? "page" : undefined} onClick={closeMenu}>
-                    {copy[tourKey]}<ArrowIcon />
-                  </Link>
-                );
-              }
+        <MobileNavGroup
+          key={key}
+          label={copy.egyptTours}
+          href={withLocale(egyptDestinationPath, locale)}
+          current={stripLocale(pathname).replace(/\/$/, "") === egyptDestinationPath}
+          active={toursActive}
+          onNavigate={closeMenu}
+        >
+          {tourLinks.map(([tourKey, tourHref]) => {
+            const children = mobileChildrenByKey[tourKey] ?? [];
+            if (tourKey === "multiCountry" && !categories.some((category) => category.slug === "middle-east-tours")) return null;
+            if (children.length === 0) {
               return (
-                <div className="mobile-subgroup" key={tourHref}>
-                  <Link href={withLocale(tourHref, locale)} aria-current={isActivePath(pathname, tourHref) ? "page" : undefined} onClick={closeMenu}>
-                    {copy[tourKey]}<ArrowIcon />
-                  </Link>
-                  <details className="mobile-sub" name="egypt-tours-sub">
-                    <summary>
-                      <span className="mobile-sub-label">{copy[tourKey]}</span>
-                      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" /></svg>
-                    </summary>
-                    <ul className="mobile-sub-links">
-                      {children.map((child) => {
-                        const childHref = tourChildHref(tourKey, tourHref, child.slug);
-                        return (
-                          <li key={child.slug}>
-                            <Link
-                              href={withLocale(childHref, locale)}
-                              aria-current={isActivePath(pathname, childHref) ? "page" : undefined}
-                              onClick={closeMenu}
-                            >
-                              {child.label}<ArrowIcon />
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </details>
-                </div>
+                <Link key={tourHref} href={withLocale(tourHref, locale)} aria-current={isActivePath(pathname, tourHref) ? "page" : undefined} onClick={closeMenu}>
+                  {copy[tourKey]}<ArrowIcon />
+                </Link>
               );
-            })}
-          </div>
-        </details>
+            }
+            return (
+              <div className="mobile-subgroup" key={tourHref}>
+                <Link href={withLocale(tourHref, locale)} aria-current={isActivePath(pathname, tourHref) ? "page" : undefined} onClick={closeMenu}>
+                  {copy[tourKey]}<ArrowIcon />
+                </Link>
+                <details className="mobile-sub" name="egypt-tours-sub">
+                  <summary>
+                    <span className="mobile-sub-label">{copy[tourKey]}</span>
+                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" /></svg>
+                  </summary>
+                  <ul className="mobile-sub-links">
+                    {children.map((child) => {
+                      const childHref = tourChildHref(tourKey, tourHref, child.slug);
+                      return (
+                        <li key={child.slug}>
+                          <Link
+                            href={withLocale(childHref, locale)}
+                            aria-current={isActivePath(pathname, childHref) ? "page" : undefined}
+                            onClick={closeMenu}
+                          >
+                            {child.label}<ArrowIcon />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              </div>
+            );
+          })}
+        </MobileNavGroup>
       );
     }
 

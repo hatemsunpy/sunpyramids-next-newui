@@ -17,7 +17,9 @@ import { MultiCountryPlanningNote } from "@/components/multi-country/MultiCountr
 import { MultiCountryComparisonBoundary } from "@/components/multi-country/MultiCountryComparisonBoundary";
 import { McScrollReveal } from "@/components/multi-country/McScrollReveal";
 import { MultiCountryTripHelp } from "@/components/multi-country/MultiCountryTripHelp";
-import { isMultiCountryParent, isMultiCountrySubcategory } from "@/components/multi-country/routes";
+import { multiCountryCopy } from "@/components/multi-country/copy";
+import { subcategoryCopy } from "@/components/multi-country/subcategory-copy";
+import { isMultiCountryParent, isMultiCountrySubcategory, multiCountryParentPath } from "@/components/multi-country/routes";
 import { EmptyState } from "@/components/EmptyState";
 import { JsonLd } from "@/components/JsonLd";
 import { Pagination } from "@/components/Pagination";
@@ -26,6 +28,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { TourCard } from "@/components/TourCard";
 import { DestinationCard } from "@/components/DestinationCard";
 import { getDestinations, getPublicSiteSettings, getTours, getTripTaxonomy, tourListData, tourMeta } from "@/lib/data";
+import { loadMultiCountryTourCatalog, type MultiCountryTourCatalogResult } from "@/lib/multi-country-tour-catalog";
 import { buildEgyptToursMenu } from "@/lib/egypt-tours-menu";
 import { resolveEgyptToursPage } from "@/lib/egypt-tours";
 import { formatApiError } from "@/lib/api";
@@ -94,46 +97,13 @@ export default async function Page({ params, searchParams }: Props) {
   const hasChildren = children.length > 0;
 
   let itemsResponse: ApiList<Tour> | ApiPage[] | null = null;
+  let multiCountryCatalog: MultiCountryTourCatalogResult | null = null;
 
   if (isOneDayIndex) {
     itemsResponse = await getDestinations("destinations?parent.slug=egypt&order_by=display_order,asc", locale);
   } else if (isOneDayRoute) {
     itemsResponse = await getTours(
       `tours?exists=wishlisted&destinations.slug=${encodeURIComponent(filterSlug)}&categories.slug[]=night-tours&categories.slug[]=one-day-tours&categories.slug[]=half-day-tour&categories.slug[]=layover&order_by=display_order,asc`,
-      locale,
-      limit,
-      currentPage,
-    );
-  } else if (hasChildren) {
-    let catFilter = "";
-    if (activeSub && activeSub !== "all") {
-      const matchedChild = children.find(
-        (c) => String(c.id) === activeSub || c.slug === activeSub
-      );
-      if (matchedChild && matchedChild.id != null) {
-        catFilter = `categories.id[]=${matchedChild.id}`;
-      } else {
-        catFilter = `categories.slug=${encodeURIComponent(activeSub)}`;
-      }
-    } else {
-      catFilter = children
-        .filter((c) => c.id != null)
-        .map((c) => `categories.id[]=${c.id}`)
-        .join("&");
-    }
-
-    let toursEndpoint = "tours";
-    if (currentOrder === "price,asc") {
-      toursEndpoint = `tours/asc/${currentPage}`;
-    } else if (currentOrder === "price,desc") {
-      toursEndpoint = `tours/desc/${currentPage}`;
-    } else {
-      toursEndpoint = `tours?order_by=${encodeURIComponent(currentOrder)}`;
-    }
-
-    const sep = toursEndpoint.includes("?") ? "&" : "?";
-    itemsResponse = await getTours(
-      `${toursEndpoint}${sep}exists=wishlisted&${catFilter}`,
       locale,
       limit,
       currentPage,
@@ -147,19 +117,58 @@ export default async function Page({ params, searchParams }: Props) {
     } else {
       toursEndpoint = `tours?order_by=${encodeURIComponent(currentOrder)}`;
     }
+
     const sep = toursEndpoint.includes("?") ? "&" : "?";
-    itemsResponse = await getTours(
-      `${toursEndpoint}${sep}categories.slug=${encodeURIComponent(filterSlug)}`,
-      locale,
-      limit,
-      currentPage,
-    );
+    let listingEndpoint: string;
+
+    if (hasChildren) {
+      let catFilter = "";
+      if (activeSub && activeSub !== "all") {
+        const matchedChild = children.find(
+          (c) => String(c.id) === activeSub || c.slug === activeSub
+        );
+        if (matchedChild && matchedChild.id != null) {
+          catFilter = `categories.id[]=${matchedChild.id}`;
+        } else {
+          catFilter = `categories.slug=${encodeURIComponent(activeSub)}`;
+        }
+      } else {
+        catFilter = children
+          .filter((c) => c.id != null)
+          .map((c) => `categories.id[]=${c.id}`)
+          .join("&");
+      }
+      listingEndpoint = `${toursEndpoint}${sep}exists=wishlisted&${catFilter}`;
+    } else {
+      listingEndpoint = `${toursEndpoint}${sep}categories.slug=${encodeURIComponent(filterSlug)}`;
+    }
+
+    if (isMcSubcategory) {
+      multiCountryCatalog = await loadMultiCountryTourCatalog(
+        listingEndpoint,
+        locale,
+        limit,
+        currentPage,
+      );
+    } else {
+      itemsResponse = await getTours(listingEndpoint, locale, limit, currentPage);
+    }
   }
+
+  const isCatalogUnavailable = multiCountryCatalog?.status === "unavailable";
+  const multiCountryTours =
+    multiCountryCatalog?.status === "ok" ? multiCountryCatalog.tours : null;
+  const multiCountryMeta =
+    multiCountryCatalog?.status === "ok" ? multiCountryCatalog.meta : null;
 
   const items = isOneDayIndex
     ? (itemsResponse as ApiPage[])
-    : tourListData(itemsResponse as ApiList<Tour> | null);
-  const meta = isOneDayIndex ? null : tourMeta(itemsResponse as ApiList<Tour> | null);
+    : multiCountryTours ?? tourListData(itemsResponse as ApiList<Tour> | null);
+  const meta = isOneDayIndex
+    ? null
+    : isCatalogUnavailable
+      ? null
+      : multiCountryMeta ?? tourMeta(itemsResponse as ApiList<Tour> | null);
 
   // Validate the requested page against the API-provided last page and redirect
   // back to a valid page instead of rendering an empty out-of-range listing.
@@ -268,6 +277,14 @@ export default async function Page({ params, searchParams }: Props) {
                   </div>
                 )}
               </>
+            ) : isCatalogUnavailable ? (
+              <EmptyState
+                regionLabel={subcategoryCopy(locale).unavailable}
+                title={subcategoryCopy(locale).unavailable}
+                description={subcategoryCopy(locale).unavailableHint}
+                actionLabel={multiCountryCopy(locale).all}
+                actionHref={withLocale(multiCountryParentPath, locale)}
+              />
             ) : (
               <EmptyState
                 title="No tours available in this category"

@@ -570,7 +570,7 @@
 }
 
 .site-shell-v2 .desktop-nav > a,
-.site-shell-v2 .dropdown > button {
+.site-shell-v2 .dropdown > .nav-dropdown-head {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -587,8 +587,52 @@
   transition: color 180ms ease, background 180ms ease;
 }
 
+/* A dropdown heading is one aligned nav item made of two separate controls:
+   the section link and its disclosure toggle. */
+.site-shell-v2 .dropdown > .nav-dropdown-head {
+  gap: 0.1rem;
+  height: 100%;
+  padding-inline-end: 0.3rem;
+}
+
+.site-shell-v2 .nav-dropdown-head__label {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  color: inherit;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.site-shell-v2 .nav-dropdown-head__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  min-width: 1.5rem;
+  height: 1.9rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.site-shell-v2 .nav-dropdown-head__toggle:hover {
+  color: var(--spt-link);
+}
+
+.site-shell-v2 .nav-dropdown-head__toggle:focus-visible,
+.site-shell-v2 .nav-dropdown-head__label:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--spt-focus);
+  outline-offset: 1px;
+}
+
 .site-shell-v2 .desktop-nav > a::after,
-.site-shell-v2 .dropdown > button::after {
+.site-shell-v2 .dropdown > .nav-dropdown-head::after {
   position: absolute;
   right: 0.65rem;
   bottom: 0;
@@ -603,24 +647,25 @@
 }
 
 .site-shell-v2 .desktop-nav > a:hover,
-.site-shell-v2 .dropdown > button:hover,
-.site-shell-v2 .dropdown:hover > button,
-.site-shell-v2 .dropdown-open > button {
-  background: var(--spt-surface-soft);
+.site-shell-v2 .dropdown > .nav-dropdown-head:hover,
+.site-shell-v2 .dropdown:hover > .nav-dropdown-head,
+.site-shell-v2 .dropdown:focus-within > .nav-dropdown-head,
+.site-shell-v2 .dropdown-open > .nav-dropdown-head {
   color: var(--spt-link);
 }
 
 .site-shell-v2 .desktop-nav > a[aria-current="page"]::after,
-.site-shell-v2 .nav-item-active > button::after,
+.site-shell-v2 .nav-item-active > .nav-dropdown-head::after,
 .site-shell-v2 .desktop-nav > a:hover::after,
-.site-shell-v2 .dropdown > button:hover::after,
-.site-shell-v2 .dropdown:hover > button::after,
-.site-shell-v2 .dropdown-open > button::after {
+.site-shell-v2 .dropdown > .nav-dropdown-head:hover::after,
+.site-shell-v2 .dropdown:hover > .nav-dropdown-head::after,
+.site-shell-v2 .dropdown:focus-within > .nav-dropdown-head::after,
+.site-shell-v2 .dropdown-open > .nav-dropdown-head::after {
   scale: 1 1;
 }
 
 .site-shell-v2 .desktop-nav > a[aria-current="page"],
-.site-shell-v2 .nav-item-active > button {
+.site-shell-v2 .nav-item-active > .nav-dropdown-head {
   color: var(--spt-link);
 }
 
@@ -632,8 +677,7 @@
   transition: rotate 180ms ease;
 }
 
-.site-shell-v2 .dropdown-open .dropdown-chevron,
-.site-shell-v2 .dropdown:hover .dropdown-chevron {
+.site-shell-v2 .dropdown-open .dropdown-chevron {
   rotate: 180deg;
 }
 
@@ -665,7 +709,7 @@
   pointer-events: auto;
 }
 
-.site-shell-v2 .destination-dropdown-panel[hidden] {
+.site-shell-v2 .desktop-nav .dropdown-panel[hidden] {
   display: none;
 }
 
@@ -1025,7 +1069,7 @@
 }
 
 .site-shell-v2 .mobile-links > a,
-.site-shell-v2 .mobile-tour-group > summary {
+.site-shell-v2 .mobile-nav-group__link {
   min-height: 49px;
   border-color: var(--spt-border);
   color: var(--spt-ink);
@@ -1033,26 +1077,65 @@
 }
 
 .site-shell-v2 .mobile-links > a[aria-current="page"],
-.site-shell-v2 .mobile-tour-group.nav-item-active > summary {
+.site-shell-v2 .mobile-nav-group.nav-item-active > .mobile-nav-group__link {
   box-shadow: inset 3px 0 0 var(--spt-amber);
   color: var(--spt-link);
   padding-left: 0.8rem;
 }
 
-.site-shell-v2 .mobile-tour-group > summary svg {
+/* Row + disclosure: the label stays navigable while the chevron is a
+   sibling <details> summary, so no control nests inside another. */
+.site-shell-v2 .mobile-nav-group {
+  position: relative;
+}
+
+.site-shell-v2 .mobile-nav-group__link {
+  min-width: 0;
+  padding-right: 60px;
+}
+
+.site-shell-v2 .mobile-nav-group__details {
+  flex-shrink: 0;
+}
+
+.site-shell-v2 .mobile-nav-group__details > summary {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 49px;
+  border-radius: 8px;
+  color: var(--spt-ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.site-shell-v2 .mobile-nav-group__details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-shell-v2 .mobile-nav-group__details > summary svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.8;
   transition: rotate 180ms ease;
 }
 
-.site-shell-v2 .mobile-tour-group[open] > summary svg {
+.site-shell-v2 .mobile-nav-group__details[open] > summary svg {
   rotate: 45deg;
 }
 
-.site-shell-v2 .mobile-tour-group > div {
+.site-shell-v2 .mobile-nav-group__panel {
   border-left: 1px solid var(--spt-border);
   background: var(--spt-surface-soft);
 }
 
-.site-shell-v2 .mobile-tour-group > div a {
+.site-shell-v2 .mobile-nav-group__panel a {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1065,7 +1148,7 @@
   display: block;
 }
 
-.site-shell-v2 .mobile-tour-group .mobile-subgroup > a {
+.site-shell-v2 .mobile-nav-group .mobile-subgroup > a {
   min-width: 0;
   padding-right: 60px;
 }
@@ -1122,13 +1205,13 @@
   list-style: none;
 }
 
-.site-shell-v2 .mobile-tour-group > div .mobile-sub-links a {
+.site-shell-v2 .mobile-nav-group__panel .mobile-sub-links a {
   min-height: 44px;
   font-size: 0.88rem;
   font-weight: 500;
 }
 
-.site-shell-v2 .mobile-tour-group > div .mobile-sub-links a[aria-current="page"] {
+.site-shell-v2 .mobile-nav-group__panel .mobile-sub-links a[aria-current="page"] {
   background: var(--spt-anchor-soft);
   color: var(--spt-link);
   font-weight: 700;
@@ -1143,26 +1226,34 @@
 }
 
 .site-shell-v2 #mobile-navigation .mobile-links > a,
-.site-shell-v2 #mobile-navigation .mobile-tour-group > summary {
+.site-shell-v2 #mobile-navigation .mobile-nav-group {
   border: 1px solid var(--spt-border);
   border-radius: var(--spt-radius-curved);
   background: var(--spt-surface);
 }
 
+.site-shell-v2 #mobile-navigation .mobile-nav-group > .mobile-nav-group__link {
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
 .site-shell-v2 #mobile-navigation .mobile-links > a:hover,
-.site-shell-v2 #mobile-navigation .mobile-links > a:focus-visible {
+.site-shell-v2 #mobile-navigation .mobile-links > a:focus-visible,
+.site-shell-v2 #mobile-navigation .mobile-nav-group > .mobile-nav-group__link:hover,
+.site-shell-v2 #mobile-navigation .mobile-nav-group > .mobile-nav-group__link:focus-visible {
   background: var(--spt-anchor-soft);
   color: var(--spt-link);
 }
 
-.site-shell-v2 #mobile-navigation .mobile-tour-group > div {
+.site-shell-v2 #mobile-navigation .mobile-nav-group__panel {
   margin-top: 0.25rem;
   border: 1px solid var(--spt-border);
   border-radius: var(--spt-radius-curved);
   background: var(--spt-surface-soft);
 }
 
-.site-shell-v2 #mobile-navigation .mobile-tour-group > div .mobile-sub > summary {
+.site-shell-v2 #mobile-navigation .mobile-nav-group__panel .mobile-sub > summary {
   border-radius: var(--spt-radius-sm);
 }
 

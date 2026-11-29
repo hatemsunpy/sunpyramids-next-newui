@@ -6,15 +6,17 @@ export function EmptyState({
   actionLabel = "Clear all filters",
   actionHref,
   onAction,
+  regionLabel = "No results",
 }: {
   title?: string;
   description?: string;
   actionLabel?: string;
   actionHref?: string;
   onAction?: () => void;
+  regionLabel?: string;
 }) {
   return (
-    <div className="discovery-empty" role="region" aria-label="No results">
+    <div className="discovery-empty" role="region" aria-label={regionLabel}>
       <div className="empty-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="8" />

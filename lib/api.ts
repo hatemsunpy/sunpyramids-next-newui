@@ -59,6 +59,9 @@ const TRANSIENT_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 type RetryOptions = {
   maxAttempts?: number;
   baseDelayMs?: number;
+  // Opt-in per-attempt timeout for callers whose upstream endpoint is known to
+  // be slower than the default. Omitted callers keep the 12000ms behaviour.
+  timeoutMs?: number;
 };
 
 async function sleep(ms: number) {
@@ -84,6 +87,7 @@ export async function apiFetchReliable<T>(
 ): Promise<ApiResult<T>> {
   const maxAttempts = retry.maxAttempts ?? 3;
   const baseDelayMs = retry.baseDelayMs ?? 400;
+  const timeoutMs = retry.timeoutMs ?? 12000;
 
   const cookieStore = await cookies();
   const token = options.token ?? cookieStore.get("sunpyramids-token")?.value;
@@ -102,7 +106,7 @@ export async function apiFetchReliable<T>(
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       const response = await fetch(buildUrl(endpoint), {
