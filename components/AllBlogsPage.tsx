@@ -1,3 +1,4 @@
+import "@/styles/blog-list.scss";
 import Link from "next/link";
 import { BlogExplorer } from "@/components/BlogExplorer";
 import { DiscoveryHero } from "@/components/DiscoveryHero";

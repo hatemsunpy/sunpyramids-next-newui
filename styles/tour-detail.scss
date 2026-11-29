@@ -1,5 +1,5 @@
-/* Tour detail route styles. Extracted-redesign scoping partial first, then the
-   typography and hover overrides in their original relative order. */
+/* Keep tour detail base styles before the redesign, typography and hover overrides. */
+@use './tour-base';
 @use './tour-page-redesign';
 @use './tour-typography';
 @use './tour-hover';
