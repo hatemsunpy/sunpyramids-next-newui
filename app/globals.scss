@@ -287,8 +287,7 @@ input[data-native-type] {
   font-weight: 600;
 }
 
-.desktop-nav a:hover,
-.desktop-nav button:hover {
+.desktop-nav :where(.dropdown-panel) :is(a, button):hover {
   background: #dedede;
 }
 

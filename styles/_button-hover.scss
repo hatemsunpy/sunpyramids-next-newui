@@ -1,5 +1,5 @@
 // The same glass rim and moving reflection used by the tour booking button.
-$button-targets: 'button:not([class*="backdrop"]):not([class*="overlay"]):not(.bottom-dock-btn):not([class*="bottom-"]):not(.voice-mic), a[role="button"]:not([class*="bottom-"]), a[class*="btn-"]:not([class*="bottom-"]), a[class*="-btn"]:not([class*="bottom-"]), a[class*="-button"]:not([class*="bottom-"]), a[class*="-cta"]:not([class*="bottom-"])';
+$button-targets: 'button:not([class*="backdrop"]):not([class*="overlay"]):not(.bottom-dock-btn):not([class*="bottom-"]):not(.voice-mic):not(.nav-dropdown-head__toggle), a[role="button"]:not([class*="bottom-"]), a[class*="btn-"]:not([class*="bottom-"]), a[class*="-btn"]:not([class*="bottom-"]), a[class*="-button"]:not([class*="bottom-"]), a[class*="-cta"]:not([class*="bottom-"])';
 
 // Keep this positioning fallback below component rules for fixed/absolute buttons.
 :where(body) :where(#{$button-targets}) {

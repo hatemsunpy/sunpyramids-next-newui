@@ -398,38 +398,6 @@ $jordan-photo-shade: #0f141b;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(1rem, 2.2vw, 1.75rem);
-
-  .tour-card > a {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
-
-  .tour-card-media { height: auto; aspect-ratio: 16 / 10; }
-  .tour-card-body { flex: 1; }
-  .tour-card-body h3 { line-clamp: initial; -webkit-line-clamp: initial; }
-  .tour-card-bottom {
-    margin-block-start: auto;
-
-    .tour-card-legacy-details {
-      display: grid;
-      justify-items: end;
-      gap: 0.45rem;
-    }
-
-    .tour-card-legacy-action {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.4rem 0.65rem;
-      border-radius: 100vmax;
-      background: var(--spt-anchor);
-      color: #fff;
-      font-size: 0.85rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-  }
 }
 
 .jordan-tours-status {

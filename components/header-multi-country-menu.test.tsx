@@ -18,7 +18,7 @@ it("recognizes new API children on direct locale routes and targets the child pr
     categories={[{ slug: "middle-east-tours", title: "API root" }]}
     multiCountryChildren={[{ slug: "new-api-combination", title: "API child", label: "API child" }]}
   />);
-  fireEvent.click(container.querySelector('.dropdown > button')!);
+  fireEvent.click(container.querySelector('.dropdown .nav-dropdown-head__toggle')!);
   const current = container.querySelector('.dropdown-child-link[aria-current="page"]');
   expect(current).toHaveAttribute("href", "/fr/egypt-tours/new-api-combination");
   expect(container.querySelector('.dropdown-link-item--active')).toHaveAttribute("href", "/fr/egypt-tours/middle-east-tours");
@@ -41,7 +41,15 @@ it("shows Destinations after Egypt Tours and reuses the localized country routes
   pathname = "/fr/destinations/jordan-tours";
   const { container, getByRole } = render(<Header locale="fr" />);
   const destinations = getByRole("button", { name: "Destinations" });
-  expect(destinations.parentElement?.previousElementSibling?.querySelector("button")).toHaveTextContent("Tours en Égypte");
+  const destinationsGroup = destinations.closest(".dropdown");
+  const egyptToursGroup = destinationsGroup?.previousElementSibling;
+
+  expect(egyptToursGroup).toHaveTextContent("Tours en Égypte");
+  expect(egyptToursGroup?.querySelector('a[href="/fr/destinations/egypt-tours"]')).toHaveTextContent("Tours en Égypte");
+  expect(container.querySelector('.dropdown a[href="/fr/destinations"]')).toHaveTextContent("Destinations");
+  expect(container.querySelector('.dropdown a[href="/fr/destinations"]')).not.toHaveAttribute("aria-current");
+  expect(destinations).toHaveAttribute("aria-controls", container.querySelector(".destination-dropdown-panel")?.id);
+  expect(egyptToursGroup?.querySelector("button")).toHaveAttribute("aria-controls", container.querySelector(".dropdown-panel--with-preview")?.id);
 
   fireEvent.keyDown(destinations, { key: "ArrowDown" });
   const desktopItems = container.querySelectorAll('.destination-dropdown-panel [role="menuitem"]');
@@ -54,13 +62,16 @@ it("shows Destinations after Egypt Tours and reuses the localized country routes
   expect(getByRole("menuitem", { name: "Turquie" })).toHaveAttribute("href", "/fr/trips?destination=turkey");
 
   fireEvent.click(getByRole("button", { name: "Open menu" }));
-  const mobileGroups = container.querySelectorAll(".mobile-links > details");
-  expect(mobileGroups[0]?.querySelector("summary")).toHaveTextContent("Tours en Égypte");
-  expect(mobileGroups[1]?.querySelector("summary")).toHaveTextContent("Destinations");
-  expect(mobileGroups[1]?.querySelectorAll("a")).toHaveLength(7);
-  expect(mobileGroups[1]?.querySelector('a[href="/fr/destinations"]')).toBeNull();
-  expect(mobileGroups[1]?.querySelector('a[href="/fr/destinations/egypt-tours"]')).toHaveTextContent("Égypte");
-  expect(mobileGroups[1]?.querySelector('a[aria-current="page"]')).toHaveAttribute("href", "/fr/destinations/jordan-tours");
+  const mobileGroups = container.querySelectorAll(".mobile-links > .mobile-nav-group");
+  expect(mobileGroups[0]?.querySelector("summary")).toHaveAttribute("aria-label", "Tours en Égypte");
+  expect(mobileGroups[0]?.querySelector('a[href="/fr/destinations/egypt-tours"]')).toHaveTextContent("Tours en Égypte");
+  expect(mobileGroups[1]?.querySelector("summary")).toHaveAttribute("aria-label", "Destinations");
+  expect(mobileGroups[1]?.querySelector(".mobile-nav-group__link")).toHaveAttribute("href", "/fr/destinations");
+  const mobileDestinations = mobileGroups[1]?.querySelector(".mobile-nav-group__panel");
+  expect(mobileDestinations?.querySelectorAll("a")).toHaveLength(7);
+  expect(mobileDestinations?.querySelector('a[href="/fr/destinations"]')).toBeNull();
+  expect(mobileDestinations?.querySelector('a[href="/fr/destinations/egypt-tours"]')).toHaveTextContent("Égypte");
+  expect(mobileDestinations?.querySelector('a[aria-current="page"]')).toHaveAttribute("href", "/fr/destinations/jordan-tours");
 });
 
 it("opens Destinations on mouse hover and follows the hovered country's preview", () => {

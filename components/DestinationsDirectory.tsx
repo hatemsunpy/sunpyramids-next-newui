@@ -84,14 +84,14 @@ export async function DestinationsDirectory({ locale }: { locale: Locale }) {
     <SiteShell locale={locale} settings={settings}>
       <JsonLd schema={page.seo?.structure_schema} />
       <main className={styles.directory}>
-        <header className={styles.hero}>
+        <header className={`${styles.hero} destination-hero`}>
           <picture className={styles.heroPhoto}>
             {mobileBanner && mobileBanner !== banner && (
               <source media="(max-width: 640px)" srcSet={`${responsiveImageSource(mobileBanner, 640)} 640w, ${responsiveImageSource(mobileBanner, 828)} 828w`} sizes="100vw" />
             )}
             <Image src={banner} alt="" fill sizes="100vw" fetchPriority="high" loading="eager" />
           </picture>
-          <div className={`${styles.wrap} ${styles.heroContent}`}>
+          <div className={`${styles.wrap} ${styles.heroContent} destination-hero-copy`}>
             <nav className={styles.breadcrumb} aria-label="Breadcrumb">
               <Link href={withLocale("/", locale)}>{copy.home}</Link>
               <ChevronRight size={15} aria-hidden="true" />

@@ -154,8 +154,6 @@ export async function JordanDestinationPage({ locale, searchParams }: {
                     key={tour.id || tour.slug}
                     tour={tour}
                     locale={locale}
-                    variant="legacy"
-                    showLegacyAction
                     summary={journeyExcerpt(tour.short_description || tour.description || "")}
                     imageSizes="(max-width: 600px) 94vw, (max-width: 980px) 46vw, (max-width: 1460px) 33vw, 460px"
                   />
