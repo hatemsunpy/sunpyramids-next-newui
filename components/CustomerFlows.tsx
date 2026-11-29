@@ -1,5 +1,7 @@
 "use client";
 
+import { bookingCopy } from "@/lib/booking-copy";
+import { plannerCopy } from "@/lib/planner-copy";
 import Link from "next/link";
 import Image from "@/components/ResponsiveImage";
 import { useSearchParams } from "next/navigation";
@@ -752,6 +754,7 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
             <div className="account-field">
               <label>{copy.birthDate}</label>
               <FlowbiteDatepicker
+                locale={locale}
                 id="profile-birthdate"
                 name="birthDate"
                 defaultValue={user?.birthdate || ""}
@@ -849,6 +852,7 @@ function CartTourEditor({
         <div className="editor-field">
           <label>{copy.date}</label>
           <FlowbiteDatepicker
+            locale={locale}
             id={`startDate-${itemId}`}
             name="startDate"
             defaultValue={String(item.start_date || "").slice(0, 10)}
@@ -1659,6 +1663,8 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
   const router = useRouter();
   const { selected } = useCurrency();
   const copy = uiCopy(locale);
+  const labels = plannerCopy(locale);
+  const travelerLabels = bookingCopy(locale);
   const isCar = route === "rent-car";
 
   // Interactive Form State (defaults matching baseline)
@@ -1728,7 +1734,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
       }, locale);
       setRouteMessage(res.message || "Rental route is available.");
     } catch (error) {
-      setRouteMessage(messageFromError(error));
+      setRouteMessage(messageFromError(error, copy.messageError));
     }
   }
 
@@ -1747,12 +1753,12 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
     try {
       if (isCar) {
         if (!selected) {
-          throw new Error("Currency options are temporarily unavailable. Please try again before booking a rental.");
+          throw new Error(labels.rentalCurrencyUnavailable);
         }
         const returnDate = String(form.get("returnDate") || "");
         const returnTime = String(form.get("returnTime") || "");
         if (form.get("type") === "roundTrip" && (!returnDate || !returnTime)) {
-          throw new Error("Return date and time are required for round trips.");
+          throw new Error(labels.returnRequired);
         }
         const pickupId = String(form.get("pickupLocationId") || "");
         const dropId = String(form.get("destinationId") || "");
@@ -1850,18 +1856,18 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
       router.push(withLocale("/thankful", locale));
     } catch (error) {
       setState("error");
-      setMessage(messageFromError(error));
+      setMessage(messageFromError(error, copy.messageError));
     }
   }
 
   return (
     <form className="planner-form-card" onSubmit={submit} aria-busy={state === "loading"}>
       <div className="planner-card-header">
-        <h2>{isCar ? "Private Chauffeur & Vehicle Reservation" : "Design Your Tailored Egypt Itinerary"}</h2>
+        <h2>{isCar ? labels.rentalHeading : labels.planHeading}</h2>
         <p>
           {isCar
-            ? "Reserve licensed, air-conditioned Egypt vehicles with professional English-speaking drivers."
-            : "Direct private planning with our Cairo operations specialists. Every detail customized to your pace."}
+            ? labels.rentalIntro
+            : labels.planIntro}
         </p>
       </div>
 
@@ -1869,12 +1875,12 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
       <fieldset className="planner-step-group">
         <legend>
           <span className="step-badge" aria-hidden="true">1</span>
-          <span>{isCar ? "Transfer Route & Schedule" : "Trip Type & Scheduling"}</span>
+          <span>{isCar ? labels.routeSchedule : labels.tripSchedule}</span>
         </legend>
 
         {isCar ? (
           <>
-            <div className="planner-segmented-control" role="radiogroup" aria-label={copy.tripType || "Transfer Type"}>
+            <div className="planner-segmented-control" role="radiogroup" aria-label={labels.transferType}>
               <label className={`segmented-radio-label ${carType === "oneWay" ? "is-active" : ""}`}>
                 <input
                   type="radio"
@@ -1884,7 +1890,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                   onChange={() => setCarType("oneWay")}
                 />
                 <span className="option-title">{copy.oneWay || "One Way"}</span>
-                <span className="option-caption">Single transfer</span>
+                <span className="option-caption">{labels.singleTransfer}</span>
               </label>
 
               <label className={`segmented-radio-label ${carType === "roundTrip" ? "is-active" : ""}`}>
@@ -1896,7 +1902,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                   onChange={() => setCarType("roundTrip")}
                 />
                 <span className="option-title">{copy.roundTrip || "Round Trip"}</span>
-                <span className="option-caption">Return service</span>
+                <span className="option-caption">{labels.returnService}</span>
               </label>
             </div>
 
@@ -1937,9 +1943,9 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                     disabled={!pickupLocationId || destinations.length === 0}
                     placeholder={
                       !pickupLocationId
-                        ? "Select pickup location first"
+                        ? labels.selectPickupFirst
                         : destinations.length === 0
-                        ? "Loading destinations..."
+                        ? labels.loadingDestinations
                         : copy.dropoffLocation || "Choose Destination City"
                     }
                     variant="boxed"
@@ -1963,13 +1969,14 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
             <div className="planner-input-grid" style={{ marginTop: "1.25rem" }}>
               <div className="planner-field">
                 <label htmlFor="planner-pickup-date">
-                  <span>{copy.pickupDate || "Pickup Date"}<span className="required-mark">*</span></span>
+                  <span>{labels.pickupDate}<span className="required-mark">*</span></span>
                 </label>
                 <div className="input-wrap">
                   <FlowbiteDatepicker
+                    locale={locale}
                     id="planner-pickup-date"
                     name="pickupDate"
-                    placeholder={copy.pickupDate || "Pickup Date"}
+                    placeholder={labels.pickupDate}
                     minDate={new Date().toISOString().split("T")[0]}
                     required
                   />
@@ -1978,7 +1985,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
 
               <div className="planner-field">
                 <label htmlFor="planner-pickup-time">
-                  <span>Pickup Time<span className="required-mark">*</span></span>
+                  <span>{labels.pickupTime}<span className="required-mark">*</span></span>
                 </label>
                 <div className="input-wrap">
                   <input
@@ -2000,13 +2007,14 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
               <div className="planner-input-grid" style={{ marginTop: "1.25rem" }}>
                 <div className="planner-field">
                   <label htmlFor="planner-return-date">
-                    <span>{copy.returnDate || "Return Date"}<span className="required-mark">*</span></span>
+                    <span>{labels.returnDate}<span className="required-mark">*</span></span>
                   </label>
                   <div className="input-wrap">
                     <FlowbiteDatepicker
+                      locale={locale}
                       id="planner-return-date"
                       name="returnDate"
-                      placeholder={copy.returnDate || "Return Date"}
+                      placeholder={labels.returnDate}
                       minDate={new Date().toISOString().split("T")[0]}
                       required
                     />
@@ -2015,7 +2023,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
 
                 <div className="planner-field">
                   <label htmlFor="planner-return-time">
-                    <span>Return Time<span className="required-mark">*</span></span>
+                    <span>{labels.returnTime}<span className="required-mark">*</span></span>
                   </label>
                   <div className="input-wrap">
                     <input
@@ -2036,7 +2044,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
           </>
         ) : (
           <>
-            <div className="planner-segmented-control" role="radiogroup" aria-label="Trip timing preference">
+            <div className="planner-segmented-control" role="radiogroup" aria-label={labels.timingPreference}>
               <label className={`segmented-radio-label ${tripType === "exact_time" ? "is-active" : ""}`}>
                 <input
                   type="radio"
@@ -2045,8 +2053,8 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                   checked={tripType === "exact_time"}
                   onChange={() => setTripType("exact_time")}
                 />
-                <span className="option-title">Exact time</span>
-                <span className="option-caption">Confirmed dates</span>
+                <span className="option-title">{labels.exactTime}</span>
+                <span className="option-caption">{labels.confirmedDates}</span>
               </label>
 
               <label className={`segmented-radio-label ${tripType === "approx_time" ? "is-active" : ""}`}>
@@ -2057,8 +2065,8 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                   checked={tripType === "approx_time"}
                   onChange={() => setTripType("approx_time")}
                 />
-                <span className="option-title">Approximate time</span>
-                <span className="option-caption">Approximate window</span>
+                <span className="option-title">{labels.approximateTime}</span>
+                <span className="option-caption">{labels.approximateWindow}</span>
               </label>
 
               <label className={`segmented-radio-label ${tripType === "not_sure" ? "is-active" : ""}`}>
@@ -2069,8 +2077,8 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                   checked={tripType === "not_sure"}
                   onChange={() => setTripType("not_sure")}
                 />
-                <span className="option-title">Not sure</span>
-                <span className="option-caption">Still exploring</span>
+                <span className="option-title">{labels.notSure}</span>
+                <span className="option-caption">{labels.stillExploring}</span>
               </label>
             </div>
 
@@ -2078,13 +2086,14 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
               <div className="planner-input-grid">
                 <div className="planner-field">
                   <label htmlFor="planner-start-date">
-                    <span>Start / Arrival Date<span className="required-mark">*</span></span>
+                    <span>{labels.startDate}<span className="required-mark">*</span></span>
                   </label>
                   <div className="input-wrap">
                     <FlowbiteDatepicker
+                      locale={locale}
                       id="planner-start-date"
                       name="startDate"
-                      placeholder="Start / Arrival Date"
+                      placeholder={labels.startDate}
                       minDate={new Date().toISOString().split("T")[0]}
                       required
                     />
@@ -2093,13 +2102,14 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
 
                 <div className="planner-field">
                   <label htmlFor="planner-end-date">
-                    <span>End / Departure Date<span className="required-mark">*</span></span>
+                    <span>{labels.endDate}<span className="required-mark">*</span></span>
                   </label>
                   <div className="input-wrap">
                     <FlowbiteDatepicker
+                      locale={locale}
                       id="planner-end-date"
                       name="endDate"
-                      placeholder="End / Departure Date"
+                      placeholder={labels.endDate}
                       minDate={new Date().toISOString().split("T")[0]}
                       required
                     />
@@ -2112,13 +2122,14 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
               <div className="planner-input-grid">
                 <div className="planner-field">
                   <label htmlFor="planner-month">
-                    <span>Target Month / Year<span className="required-mark">*</span></span>
+                    <span>{labels.expectedMonth}<span className="required-mark">*</span></span>
                   </label>
                   <div className="input-wrap">
                     <FlowbiteDatepicker
+                      locale={locale}
                       id="planner-month"
                       name="month"
-                      placeholder="Select month and year"
+                      placeholder={labels.selectMonth}
                       minDate={new Date().toISOString().split("T")[0]}
                       required
                       selectionMode="month"
@@ -2128,7 +2139,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
 
                 <div className="planner-field">
                   <label htmlFor="planner-days">
-                    <span>Estimated Duration (Days)<span className="required-mark">*</span></span>
+                    <span>{labels.estimatedDuration}<span className="required-mark">*</span></span>
                   </label>
                   <div className="input-wrap">
                     <input
@@ -2148,7 +2159,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
               <div className="planner-input-grid planner-input-grid--single">
                 <div className="planner-field">
                   <label htmlFor="planner-days-open">
-                    <span>Desired Trip Length (Days)<span className="required-mark">*</span></span>
+                    <span>{labels.desiredDuration}<span className="required-mark">*</span></span>
                   </label>
                   <div className="input-wrap">
                     <input
@@ -2171,19 +2182,19 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
       <fieldset className="planner-step-group">
         <legend>
           <span className="step-badge" aria-hidden="true">2</span>
-          <span>{isCar ? "Passengers & Vehicle Capacity" : "Travelers & Budget Preferences"}</span>
+          <span>{isCar ? labels.capacity : labels.travelersAndBudget}</span>
         </legend>
 
         <div className="planner-travelers-card">
           <div className="traveler-counter-item">
             <div className="counter-info">
-              <strong>Adults</strong>
-              <span>Age 12+</span>
+              <strong>{copy.adults}</strong>
+              <span>{labels.age12}</span>
             </div>
             <div className="counter-actions">
               <button
                 type="button"
-                aria-label="Decrease adults"
+                aria-label={travelerLabels.decrease.replace("{label}", copy.adults.toLocaleLowerCase(locale))}
                 disabled={adults <= 1}
                 onClick={() => setAdults((prev) => Math.max(1, prev - 1))}
               >
@@ -2192,7 +2203,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
               <span className="count-display" aria-live="polite">{adults}</span>
               <button
                 type="button"
-                aria-label="Increase adults"
+                aria-label={travelerLabels.increase.replace("{label}", copy.adults.toLocaleLowerCase(locale))}
                 onClick={() => setAdults((prev) => prev + 1)}
               >
                 +
@@ -2202,13 +2213,13 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
 
           <div className="traveler-counter-item">
             <div className="counter-info">
-              <strong>Children</strong>
-              <span>Age 2&ndash;11</span>
+              <strong>{copy.children}</strong>
+              <span>{labels.age2to11}</span>
             </div>
             <div className="counter-actions">
               <button
                 type="button"
-                aria-label="Decrease children"
+                aria-label={travelerLabels.decrease.replace("{label}", copy.children.toLocaleLowerCase(locale))}
                 disabled={children <= 0}
                 onClick={() => setChildren((prev) => Math.max(0, prev - 1))}
               >
@@ -2217,7 +2228,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
               <span className="count-display" aria-live="polite">{children}</span>
               <button
                 type="button"
-                aria-label="Increase children"
+                aria-label={travelerLabels.increase.replace("{label}", copy.children.toLocaleLowerCase(locale))}
                 onClick={() => setChildren((prev) => prev + 1)}
               >
                 +
@@ -2228,13 +2239,13 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
           {!isCar && (
             <div className="traveler-counter-item">
               <div className="counter-info">
-                <strong>Infants</strong>
-                <span>Under 2</span>
+                <strong>{copy.infants}</strong>
+                <span>{labels.under2}</span>
               </div>
               <div className="counter-actions">
                 <button
                   type="button"
-                  aria-label="Decrease infants"
+                  aria-label={travelerLabels.decrease.replace("{label}", copy.infants.toLocaleLowerCase(locale))}
                   disabled={infants <= 0}
                   onClick={() => setInfants((prev) => Math.max(0, prev - 1))}
                 >
@@ -2243,7 +2254,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                 <span className="count-display" aria-live="polite">{infants}</span>
                 <button
                   type="button"
-                  aria-label="Increase infants"
+                  aria-label={travelerLabels.increase.replace("{label}", copy.infants.toLocaleLowerCase(locale))}
                   onClick={() => setInfants((prev) => prev + 1)}
                 >
                   +
@@ -2262,7 +2273,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
           <div className="planner-input-grid" style={{ marginTop: "1.25rem" }}>
             <div className="planner-field">
               <label htmlFor="planner-min-budget">
-                <span>Estimated Budget Min (USD / person)</span>
+                <span>{labels.minBudget}</span>
               </label>
               <div className="input-wrap">
                 <input
@@ -2277,7 +2288,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
 
             <div className="planner-field">
               <label htmlFor="planner-max-budget">
-                <span>Estimated Budget Max (USD / person)</span>
+                <span>{labels.maxBudget}</span>
               </label>
               <div className="input-wrap">
                 <input
@@ -2295,7 +2306,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
         {!isCar && (
           <label className="planner-checkbox-label" style={{ marginTop: "1rem" }}>
             <input name="flightOffer" type="checkbox" />
-            <span>I would like Sun Pyramids to assist with domestic & international flight options</span>
+            <span>{labels.flightHelp}</span>
           </label>
         )}
       </fieldset>
@@ -2304,7 +2315,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
       <fieldset className="planner-step-group planner-contact-step">
         <legend>
           <span className="step-badge" aria-hidden="true">3</span>
-          <span>Lead Guest & Contact Details</span>
+          <span>{labels.leadGuest}</span>
         </legend>
 
         <div className="planner-input-grid">
@@ -2381,13 +2392,13 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
         {!isCar && (
           <div className="planner-field" style={{ marginTop: "1.25rem" }}>
             <label htmlFor="planner-note">
-              <span>Special Wishes, Preferred Sites or Dietary Requirements</span>
+              <span>{labels.requests}</span>
             </label>
             <div className="input-wrap">
               <textarea
                 id="planner-note"
                 name="note"
-                placeholder="Tell us about places you want to visit (e.g. Abu Simbel, Nile Cruise, White Desert), pace of travel, or any specific interests..."
+                placeholder={labels.requestsHint}
                 rows={4}
               />
             </div>
@@ -2403,10 +2414,10 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
           disabled={state === "loading" || countryLoadState !== "ready"}
         >
           {state === "loading" ? (
-            <span>Securing Request...</span>
+            <span>{labels.working}</span>
           ) : (
             <>
-              <span>{isCar ? (copy.addToCart || "Book Private Transfer") : "Request Custom Itinerary"}</span>
+              <span>{isCar ? (copy.addToCart || "Book Private Transfer") : labels.requestItinerary}</span>
               <ArrowRight aria-hidden="true" size={19} strokeWidth={2.25} />
             </>
           )}

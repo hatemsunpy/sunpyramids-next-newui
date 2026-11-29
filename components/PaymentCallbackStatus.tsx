@@ -1,5 +1,6 @@
 "use client";
 
+import { paymentCopy } from "@/lib/payment-copy";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -52,6 +53,7 @@ export function PaymentCallbackStatus({
 }) {
   const params = useSearchParams();
   const copy = uiCopy(locale);
+  const payment = paymentCopy(locale);
   const invoiceId = params.get("invoice_id");
   const [state, setState] = useState<CallbackState>("loading");
   const [message, setMessage] = useState("");
@@ -65,7 +67,6 @@ export function PaymentCallbackStatus({
     async function updateInvoice() {
       if (!invoiceId) {
         setState("missing");
-        setMessage("Missing invoice id in the payment callback URL.");
         return;
       }
       const requestKey = `${callback}:${invoiceId}`;
@@ -80,7 +81,7 @@ export function PaymentCallbackStatus({
       } catch (error) {
         if (canceled) return;
         setState("error");
-        setMessage(error instanceof Error ? error.message : "Payment callback request failed.");
+        setMessage(error instanceof Error ? error.message : "");
       }
     }
 
@@ -98,9 +99,9 @@ export function PaymentCallbackStatus({
     : isSuccess && expectedSuccess
       ? copy.paymentSuccess
       : isSuccess
-        ? "Payment Updated"
+        ? payment.updated
         : state === "missing"
-          ? "Missing Invoice"
+          ? payment.missingInvoice
           : copy.paymentFailed;
 
   return (
@@ -113,8 +114,10 @@ export function PaymentCallbackStatus({
         <h1>{title}</h1>
         <p className="muted">
           {isLoading
-            ? "Please wait while we confirm your payment with Sun Pyramids Tours."
-            : message || "Your payment callback has been processed."}
+            ? payment.confirming
+            : state === "missing"
+              ? payment.missingInvoiceHint
+              : message || (state === "error" ? payment.requestFailed : payment.processed)}
         </p>
         <div className="status-actions">
           <Link className="btn-primary" href={withLocale("/profile/bookings", locale)}>{copy.myBookings}</Link>

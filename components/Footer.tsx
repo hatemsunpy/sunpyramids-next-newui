@@ -1,3 +1,4 @@
+import { navigationCopy } from "@/lib/navigation-copy";
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
@@ -36,6 +37,7 @@ function socialLabel(type: string) {
 
 export function Footer({ locale = "en", settings }: { locale?: Locale; settings: PublicSiteSettings }) {
   const copy = uiCopy(locale);
+  const labels = navigationCopy(locale);
   const dynamicEmails = settings.notificationEmails.length ? settings.notificationEmails : siteContact.safeFallbackEmails;
   const emails = [...new Set([...dynamicEmails, ...siteContact.staticEmails])];
   const logo = APPROVED_BRAND_LOGO;
@@ -47,8 +49,8 @@ export function Footer({ locale = "en", settings }: { locale?: Locale; settings:
         <div className="footer-brand">
           <Image src={logo} alt={title} width={230} height={65} />
           <div>
-            <h2>Need Our Help?</h2>
-            <p>We would be happy to help you.</p>
+            <h2>{labels.needHelp}</h2>
+            <p>{labels.happyToHelp}</p>
           </div>
         </div>
         <Link className="btn-primary footer-plan-link" href={withLocale("/make-your-trip", locale)}>
@@ -57,7 +59,7 @@ export function Footer({ locale = "en", settings }: { locale?: Locale; settings:
       </div>
 
       <div className="footer-grid">
-        <section className="footer-connect" aria-label="Connect with Sun Pyramids Tours">
+        <section className="footer-connect" aria-label={labels.contactUs}>
           <p className="footer-title">{copy.contact}</p>
           <div className="footer-primary-contact">
             <a href={siteContact.phones[0].href}>
@@ -70,7 +72,7 @@ export function Footer({ locale = "en", settings }: { locale?: Locale; settings:
             </a>
           </div>
           {socialLinks.length ? (
-            <nav className="footer-social-links" aria-label="Social links">
+            <nav className="footer-social-links" aria-label={labels.socialLinks}>
               {socialLinks.map((item) => (
                 <a key={`${item.type}-${item.url}`} href={item.url} target="_blank" rel="noreferrer">
                   <Image className="footer-social-icon" src={footerSocialIcons[item.type]} alt="" aria-hidden="true" width={18} height={18} />
@@ -82,7 +84,7 @@ export function Footer({ locale = "en", settings }: { locale?: Locale; settings:
           <Link href={withLocale("/sustainability", locale)}>
             <Image
               src="/images/certified_footer_white.webp"
-              alt="Certified sustainable travel"
+              alt={labels.certifiedTravel}
               width={292}
               height={120}
               className="footer-certification"
@@ -91,7 +93,7 @@ export function Footer({ locale = "en", settings }: { locale?: Locale; settings:
         </section>
         <section aria-labelledby="footer-links-title">
           <p className="footer-title" id="footer-links-title">{copy.links}</p>
-          <nav className="footer-links footer-route-links" aria-label="Footer navigation">
+          <nav className="footer-links footer-route-links" aria-label={labels.footerNavigation}>
             {links.map(([key, href]) => (
               <Link key={href} href={withLocale(href, locale)}>
                 <span>{copy[key]}</span><span aria-hidden="true">↗</span>
@@ -144,7 +146,7 @@ export function Footer({ locale = "en", settings }: { locale?: Locale; settings:
       </div>
       <div className="footer-bottom">
         <p className="footer-copyright-note">
-          All rights reserved to
+          {labels.rightsReserved}
           <Image
             className="footer-signature"
             src="/images/sp-group-signature-white.webp"
@@ -155,8 +157,8 @@ export function Footer({ locale = "en", settings }: { locale?: Locale; settings:
           ©{new Date().getFullYear()}
         </p>
         <div className="footer-legal-links">
-          <Link href={withLocale("/privacy-and-cookies", locale)}>Privacy and Cookies</Link>
-          <Link href={withLocale("/terms-and-conditions", locale)}>Terms and Conditions</Link>
+          <Link href={withLocale("/privacy-and-cookies", locale)}>{labels.privacy}</Link>
+          <Link href={withLocale("/terms-and-conditions", locale)}>{labels.terms}</Link>
         </div>
       </div>
     </footer>

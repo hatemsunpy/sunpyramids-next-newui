@@ -1,3 +1,4 @@
+import { discoveryCopy } from "@/lib/discovery-copy";
 import type { ApiPage, Locale, Tour, TripTaxonomy } from "@/types/api";
 import { DiscoveryHero } from "@/components/DiscoveryHero";
 import { EmptyState } from "@/components/EmptyState";
@@ -33,6 +34,7 @@ export function TripsPage({
   meta?: { from: number; to: number; total: number; lastPage: number } | null;
 }) {
   const copy = uiCopy(locale);
+  const labels = discoveryCopy(locale);
   const tripsPath = withLocale("/trips", locale);
 
   const breadcrumbs = [
@@ -56,13 +58,14 @@ export function TripsPage({
       <DiscoveryHero
         title={page?.title || copy.egyptTours}
         breadcrumbs={breadcrumbs}
-        eyebrow="Sun Pyramids Tours Catalog"
+        eyebrow={labels.catalog}
+        locale={locale}
         description={
           active.title
             ? `${copy.search || "Search"}: "${active.title}"`
             : page?.short_description ||
               page?.description ||
-              "Discover authentic, handcrafted Egypt journeys guided by certified Egyptologists."
+              labels.intro
         }
         totalCount={totalCount}
         bgImage={page?.banner || "/images/mainBanner.webp"}
@@ -95,12 +98,14 @@ export function TripsPage({
                       from={meta.from}
                       to={meta.to}
                       total={meta.total}
+                      locale={locale}
                     />
                     {meta.lastPage > 1 && (
                       <Pagination
                         page={currentPage}
                         lastPage={meta.lastPage}
                         basePath={tripsPath}
+                        locale={locale}
                         query={paginationQuery}
                       />
                     )}
@@ -109,8 +114,9 @@ export function TripsPage({
               </>
             ) : (
               <EmptyState
-                title="No tours matched your filters"
-                description="We couldn't find any tours matching your active criteria. Try clearing filters or searching for another keyword."
+                regionLabel={labels.noResults}
+                title={labels.noMatches}
+                description={labels.noMatchesHint}
                 actionLabel={copy.clearAll || "Clear all filters"}
                 actionHref={tripsPath}
               />

@@ -1,3 +1,5 @@
+import { uiCopy } from "@/lib/ui-copy";
+import { discoveryCopy } from "@/lib/discovery-copy";
 import "@/styles/interior.scss";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -73,6 +75,8 @@ export default async function Page({ params, searchParams }: Props) {
   const currentOrder = typeof rawOrder === "string" ? rawOrder : Array.isArray(rawOrder) ? rawOrder[0] : "display_order,asc";
 
   const locale = await resolvePrefixedLocale(Promise.resolve({ locale: resolved.locale }));
+  const labels = discoveryCopy(locale);
+  const ui = uiCopy(locale);
   const isMultiCountry = isMultiCountryParent(slug);
   const isMcSubcategory = isMultiCountrySubcategory(slug);
   const isOneDayRoute = slug?.[0] === "one-day-tours";
@@ -185,10 +189,10 @@ export default async function Page({ params, searchParams }: Props) {
   if (activeSub && activeSub !== "all") paginationQuery.set("sub", activeSub);
   if (currentOrder && currentOrder !== "display_order,asc") paginationQuery.set("order", currentOrder);
 
-  const pageTitle = page?.title || page?.name || "Egypt Tours";
+  const pageTitle = page?.title || page?.name || ui.egyptTours;
   const breadcrumbs = [
-    { label: "Home", href: withLocale("/", locale) },
-    { label: "Egypt Tours", href: slug.length > 1 ? withLocale(`/egypt-tours/${slug[0]}`, locale) : undefined },
+    { label: ui.home, href: withLocale("/", locale) },
+    { label: ui.egyptTours, href: slug.length > 1 ? withLocale(`/egypt-tours/${slug[0]}`, locale) : undefined },
     ...(slug.length > 1 ? [{ label: pageTitle }] : []),
   ];
 
@@ -205,7 +209,8 @@ export default async function Page({ params, searchParams }: Props) {
         ) : <DiscoveryHero
           title={pageTitle}
           breadcrumbs={breadcrumbs}
-          eyebrow={isOneDayIndex ? "Egypt Destinations" : "Curated Egypt Packages"}
+          eyebrow={isOneDayIndex ? labels.egyptDestinations : labels.egyptPackages}
+          locale={locale}
           description={page?.short_description || page?.description || page?.content}
           totalCount={isOneDayIndex ? items.length : meta?.total}
           bgImage={page?.banner || "/images/mainBanner.webp"}
@@ -247,9 +252,10 @@ export default async function Page({ params, searchParams }: Props) {
                 </div>
               ) : (
                 <EmptyState
-                  title="No destinations currently listed"
-                  description="We are updating our destinations catalog. Please check back shortly."
-                  actionLabel="Explore all tours"
+                  regionLabel={labels.noResults}
+                  title={labels.noDestinations}
+                  description={labels.noDestinationsHint}
+                  actionLabel={ui.exploreTours}
                   actionHref={withLocale("/trips", locale)}
                 />
               )
@@ -265,13 +271,14 @@ export default async function Page({ params, searchParams }: Props) {
                 </div>}
                 {meta && (
                   <div className="discovery-pagination-bar">
-                    <ResultCount from={meta.from} to={meta.to} total={meta.total} />
+                    <ResultCount from={meta.from} to={meta.to} total={meta.total} locale={locale} />
                     {meta.lastPage > 1 && (
                       <Pagination
                         page={currentPage}
                         lastPage={meta.lastPage}
                         basePath={`/${locale}${routePath(slug)}`}
                         query={paginationQuery}
+                        locale={locale}
                       />
                     )}
                   </div>
@@ -287,9 +294,10 @@ export default async function Page({ params, searchParams }: Props) {
               />
             ) : (
               <EmptyState
-                title="No tours available in this category"
-                description="We are currently updating our itinerary departures for this selection. Please browse all our Egypt tours."
-                actionLabel="Browse all Egypt tours"
+                regionLabel={labels.noResults}
+                title={labels.noCategoryTours}
+                description={labels.noCategoryToursHint}
+                actionLabel={labels.browseEgyptTours}
                 actionHref={withLocale("/trips", locale)}
               />
             )}

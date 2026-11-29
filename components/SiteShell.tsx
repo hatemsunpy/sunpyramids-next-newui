@@ -1,3 +1,4 @@
+import { navigationCopy } from "@/lib/navigation-copy";
 import type { ReactNode } from "react";
 import type { Locale, PublicSiteSettings, TripTaxonomy } from "@/types/api";
 import { Header } from "@/components/Header";
@@ -34,7 +35,7 @@ export async function SiteShell({
   return (
     <CurrencyProvider>
       <div className="site-shell-v2">
-        <a className="skip-link" href="#site-content">Skip to main content</a>
+        <a className="skip-link" href="#site-content">{navigationCopy(locale).skipToContent}</a>
         <Header
           locale={locale}
           siteTitle={settings.siteTitle}

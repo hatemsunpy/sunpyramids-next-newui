@@ -167,7 +167,7 @@ export async function JordanDestinationPage({ locale, searchParams }: {
             )}
             {catalog && catalog.meta.lastPage > 1 && (
               <div className="discovery-pagination-bar">
-                <Pagination page={page} lastPage={catalog.meta.lastPage} basePath={basePath} query={jordanCatalogParams(trip, order)} anchor="jordan-tours" />
+                <Pagination page={page} lastPage={catalog.meta.lastPage} basePath={basePath} query={jordanCatalogParams(trip, order)} anchor="jordan-tours" locale={locale} />
               </div>
             )}
           </section>

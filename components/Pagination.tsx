@@ -1,4 +1,6 @@
+import { discoveryCopy } from "@/lib/discovery-copy";
 import Link from "next/link";
+import type { Locale } from "@/types/api";
 
 export function Pagination({
   page,
@@ -6,13 +8,16 @@ export function Pagination({
   basePath,
   query,
   anchor,
+  locale = "en",
 }: {
   page: number;
   lastPage: number;
   basePath: string;
   query: URLSearchParams;
   anchor?: string;
+  locale?: Locale;
 }) {
+  const labels = discoveryCopy(locale);
   const maxShown = 5;
   const half = Math.floor(maxShown / 2);
   let start = Math.max(1, page - half);
@@ -33,14 +38,14 @@ export function Pagination({
   };
 
   return (
-    <nav className="pagination-bar" aria-label="Pagination">
+    <nav className="pagination-bar" aria-label={labels.pagination}>
       {page > 1 && (
         <Link
           href={pageUrl(page - 1)}
           className="paginate-button paginate-nav"
-          aria-label="Previous page"
+          aria-label={labels.previousPage}
         >
-          &larr; Back
+          &larr; {labels.back}
         </Link>
       )}
 
@@ -51,7 +56,7 @@ export function Pagination({
             key={p}
             href={pageUrl(p)}
             aria-current={isCurrent ? "page" : undefined}
-            aria-label={`Page ${p}`}
+            aria-label={labels.pageNumber.replace("{number}", String(p))}
             className={`paginate-button${isCurrent ? " active-page" : ""}`}
           >
             {p}
@@ -63,9 +68,9 @@ export function Pagination({
         <Link
           href={pageUrl(page + 1)}
           className="paginate-button paginate-nav"
-          aria-label="Next page"
+          aria-label={labels.nextPage}
         >
-          Next &rarr;
+          {labels.next} &rarr;
         </Link>
       )}
     </nav>

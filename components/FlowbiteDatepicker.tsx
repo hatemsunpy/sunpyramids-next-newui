@@ -1,14 +1,17 @@
 "use client";
 
+import { calendarCopy } from "@/lib/calendar-copy";
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
+import type { Locale } from "@/types/api";
 import { cn } from "@/lib/utils";
 
 export interface FlowbiteDatepickerProps {
   id?: string;
   name?: string;
   placeholder?: string;
+  locale?: Locale;
   value?: string; // YYYY-MM-DD or YYYY-MM-DDTHH:mm
   defaultValue?: string;
   onChange?: (dateString: string) => void;
@@ -24,21 +27,6 @@ export interface FlowbiteDatepickerProps {
 }
 
 type CalendarView = "days" | "months" | "years";
-
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 const MONTH_SHORT = [
   "Jan",
@@ -88,10 +76,10 @@ function toISODateString(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-function formatDisplayDate(dateStr: string, enableTime = false): string {
+function formatDisplayDate(dateStr: string, locale: Locale, enableTime = false): string {
   const parsed = parseISODate(dateStr);
   if (!parsed) return dateStr;
-  const formattedDate = parsed.toLocaleDateString("en-US", {
+  const formattedDate = parsed.toLocaleDateString(locale === "en" ? "en-US" : locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -99,16 +87,20 @@ function formatDisplayDate(dateStr: string, enableTime = false): string {
   if (!enableTime) return formattedDate;
 
   const { hour, minute } = extractTimeParts(dateStr);
+  if (locale !== "en") {
+    parsed.setHours(hour, minute);
+    return `${formattedDate}, ${parsed.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}`;
+  }
   const period = hour >= 12 ? "PM" : "AM";
   const displayHour = hour % 12 === 0 ? 12 : hour % 12;
   const displayMinute = String(minute).padStart(2, "0");
   return `${formattedDate}, ${displayHour}:${displayMinute} ${period}`;
 }
 
-function formatDisplayMonth(dateStr: string): string {
+function formatDisplayMonth(dateStr: string, locale: Locale): string {
   const parsed = parseISODate(dateStr);
   if (!parsed) return dateStr;
-  return parsed.toLocaleDateString("en-US", {
+  return parsed.toLocaleDateString(locale === "en" ? "en-US" : locale, {
     month: "long",
     year: "numeric",
   });
@@ -117,7 +109,8 @@ function formatDisplayMonth(dateStr: string): string {
 export function FlowbiteDatepicker({
   id,
   name,
-  placeholder = "Select date",
+  placeholder,
+  locale = "en",
   value: controlledValue,
   defaultValue = "",
   onChange,
@@ -131,6 +124,16 @@ export function FlowbiteDatepicker({
   enableTime = false,
   selectionMode = "date",
 }: FlowbiteDatepickerProps) {
+  const copy = calendarCopy(locale);
+  const names = React.useMemo(() => {
+    if (locale === "en") return { months: MONTH_SHORT, weekdays: WEEKDAY_NAMES };
+    const month = new Intl.DateTimeFormat(locale, { month: "short" });
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
+    return {
+      months: MONTH_SHORT.map((_, index) => month.format(new Date(2024, index, 1))),
+      weekdays: WEEKDAY_NAMES.map((_, index) => weekday.format(new Date(2024, 0, 7 + index))),
+    };
+  }, [locale]);
   const isMonthPicker = selectionMode === "month";
   const initialView: CalendarView = isMonthPicker ? "months" : "days";
   const isControlled = controlledValue !== undefined;
@@ -347,7 +350,7 @@ export function FlowbiteDatepicker({
 
   const getHeaderTitle = () => {
     if (view === "days") {
-      return `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+      return formatDisplayMonth(`${viewYear}-${viewMonth + 1}`, locale);
     }
     if (view === "months") {
       return `${viewYear}`;
@@ -475,8 +478,8 @@ export function FlowbiteDatepicker({
           type="text"
           readOnly
           className="flowbite-datepicker-native-input"
-          placeholder={placeholder}
-          value={selectedDateStr ? (isMonthPicker ? formatDisplayMonth(selectedDateStr) : formatDisplayDate(selectedDateStr, enableTime)) : ""}
+          placeholder={placeholder ?? copy.selectDate}
+          value={selectedDateStr ? (isMonthPicker ? formatDisplayMonth(selectedDateStr, locale) : formatDisplayDate(selectedDateStr, locale, enableTime)) : ""}
           disabled={disabled}
           aria-haspopup="dialog"
           onClick={(e) => {
@@ -496,8 +499,8 @@ export function FlowbiteDatepicker({
             type="button"
             className="flowbite-datepicker-clear-btn"
             onClick={handleClear}
-            title="Clear date"
-            aria-label="Clear date"
+            title={copy.clearDate}
+            aria-label={copy.clearDate}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -515,7 +518,7 @@ export function FlowbiteDatepicker({
             transition={{ duration: 0.16, ease: "easeOut" }}
             className="flowbite-datepicker-popover"
             role="dialog"
-            aria-label={isMonthPicker ? "Month and year picker" : "Calendar picker"}
+            aria-label={isMonthPicker ? copy.monthPicker : copy.calendar}
           >
             {/* Header with Navigation & Title */}
             <div className="flowbite-datepicker-header">
@@ -523,8 +526,8 @@ export function FlowbiteDatepicker({
                 type="button"
                 className="flowbite-datepicker-nav-btn"
                 onClick={handlePrev}
-                title="Previous"
-                aria-label="Previous"
+                title={copy.previous}
+                aria-label={copy.previous}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -533,7 +536,7 @@ export function FlowbiteDatepicker({
                 type="button"
                 className="flowbite-datepicker-title-btn"
                 onClick={handleTitleClick}
-                title="Switch calendar view"
+                title={copy.switchView}
               >
                 {getHeaderTitle()}
               </button>
@@ -542,8 +545,8 @@ export function FlowbiteDatepicker({
                 type="button"
                 className="flowbite-datepicker-nav-btn"
                 onClick={handleNext}
-                title="Next"
-                aria-label="Next"
+                title={copy.next}
+                aria-label={copy.next}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -554,7 +557,7 @@ export function FlowbiteDatepicker({
               <div className="flowbite-datepicker-days-view">
                 {/* Weekday Names Header */}
                 <div className="flowbite-datepicker-weekdays">
-                  {WEEKDAY_NAMES.map((name) => (
+                  {names.weekdays.map((name) => (
                     <div key={name} className="flowbite-datepicker-weekday">
                       {name}
                     </div>
@@ -592,7 +595,7 @@ export function FlowbiteDatepicker({
                   <div className="flowbite-datepicker-time-section">
                     <div className="flowbite-datepicker-time-label">
                       <Clock className="w-3.5 h-3.5" />
-                      <span>Time</span>
+                      <span>{copy.time}</span>
                     </div>
                     <div className="flowbite-datepicker-time-controls">
                       <select
@@ -604,7 +607,7 @@ export function FlowbiteDatepicker({
                           handleTimeChange(newH, selectedMinute);
                         }}
                         className="flowbite-datepicker-time-select"
-                        aria-label="Hour"
+                        aria-label={copy.hour}
                       >
                         {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
                           <option key={h} value={h}>
@@ -620,7 +623,7 @@ export function FlowbiteDatepicker({
                           handleTimeChange(selectedHour, m);
                         }}
                         className="flowbite-datepicker-time-select"
-                        aria-label="Minute"
+                        aria-label={copy.minute}
                       >
                         {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
                           <option key={m} value={m}>
@@ -641,7 +644,7 @@ export function FlowbiteDatepicker({
                             }
                           }}
                         >
-                          AM
+                          {copy.am}
                         </button>
                         <button
                           type="button"
@@ -655,7 +658,7 @@ export function FlowbiteDatepicker({
                             }
                           }}
                         >
-                          PM
+                          {copy.pm}
                         </button>
                       </div>
                     </div>
@@ -667,7 +670,7 @@ export function FlowbiteDatepicker({
             {/* View: Months */}
             {view === "months" && (
               <div className="flowbite-datepicker-months-grid">
-                {MONTH_SHORT.map((mShort, idx) => {
+                {names.months.map((mShort, idx) => {
                   const isSelectedMonth =
                     viewMonth === idx &&
                     selectedDateStr.startsWith(`${viewYear}-`);
@@ -688,7 +691,7 @@ export function FlowbiteDatepicker({
                         "flowbite-datepicker-month-cell",
                         isSelectedMonth && "is-selected"
                       )}
-                      aria-label={`${MONTH_NAMES[idx]} ${viewYear}`}
+                      aria-label={formatDisplayMonth(`${viewYear}-${idx + 1}`, locale)}
                     >
                       {mShort}
                     </button>

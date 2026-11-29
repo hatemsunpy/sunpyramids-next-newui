@@ -1,5 +1,7 @@
 "use client";
 
+import { uiCopy } from "@/lib/ui-copy";
+import { bookingCopy } from "@/lib/booking-copy";
 import { useEffect, useState } from "react";
 import { useProgressRouter as useRouter } from "@/components/useProgressRouter";
 import { ArrowRight, Bookmark, MessageCircle, Share2 } from "lucide-react";
@@ -37,11 +39,14 @@ export function matchingSeason(tour: Tour | null | undefined, dateString?: strin
 
 export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptionsChange }: { tour: Tour | null; locale: Locale; selectedOptions: number[]; onSelectedOptionsChange: (ids: number[]) => void }) {
   const router = useRouter();
+  const copy = bookingCopy(locale);
+  const ui = uiCopy(locale);
   const { format, selected } = useCurrency();
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
   const travelerCount = adults + children + infants;
+  const travelerLabel = travelerCount === 1 ? copy.singleTraveler : copy.multipleTravelers;
   const [date, setDate] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -133,19 +138,21 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
     }
   }
 
+  const [beforeDate, afterDate] = copy.inquiryDate.split("{date}");
+
   return (
     <aside className="tour-right-panel" id="tour-booking">
-      <div className={`tour-booking-dialog ${mobileOpen ? "is-open" : ""}`} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label={mobileOpen ? (requiresInquiry ? "Check tour availability" : "Book this tour") : undefined}>
-        <button className="tour-booking-backdrop" type="button" onClick={() => setMobileOpen(false)} aria-label="Close booking panel" />
+      <div className={`tour-booking-dialog ${mobileOpen ? "is-open" : ""}`} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label={mobileOpen ? (requiresInquiry ? copy.checkTourAvailability : copy.bookThisTour) : undefined}>
+        <button className="tour-booking-backdrop" type="button" onClick={() => setMobileOpen(false)} aria-label={copy.closePanel} />
         <div className={`tour-booking-card${requiresInquiry ? " tour-inquiry-card" : ""}`}>
-          <button className="tour-booking-close" type="button" onClick={() => setMobileOpen(false)} aria-label="Close booking panel">×</button>
+          <button className="tour-booking-close" type="button" onClick={() => setMobileOpen(false)} aria-label={copy.closePanel}>×</button>
           {requiresInquiry ? (
             <>
-              <h3 className="tour-inquiry-title">Contact Us For Checking Availability</h3>
+              <h3 className="tour-inquiry-title">{copy.contactForAvailability}</h3>
               {date ? (
                 <div className="tour-inquiry-date" role="status">
-                  <p>Your inquiry will be submitted for <strong>{date}</strong>. To change your date, click the (×).</p>
-                  <button type="button" aria-label="Change inquiry date" onClick={() => {
+                  <p>{beforeDate}<strong>{date}</strong>{afterDate}</p>
+                  <button type="button" aria-label={copy.changeInquiryDate} onClick={() => {
                     setDate("");
                     setStatus("idle");
                   }}>×</button>
@@ -158,25 +165,26 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
               <header className="tour-booking-intro">
                 <div className="tour-booking-price">
                   <div>
-                    <span className="tour-booking-kicker">Plan your departure</span>
-                    <span className="tour-booking-label">Current price</span>
+                    <span className="tour-booking-kicker">{copy.planDeparture}</span>
+                    <span className="tour-booking-label">{copy.currentPrice}</span>
                     <strong className="tour-price-current">{format(passengerTotal)}</strong>
                     {offer ? <span className="tour-price-original">{format(baseTotal)}</span> : null}
                   </div>
                   <button type="button" className="tour-booking-share" onClick={shareTour}>
                     <Share2 size={16} strokeWidth={2} aria-hidden="true" />
-                    Share
+                    {copy.share}
                   </button>
                 </div>
-                <p className="tour-booking-assurance">Book directly with a local Egypt specialist.</p>
+                <p className="tour-booking-assurance">{copy.localSpecialist}</p>
               </header>
 
               <form className="tour-booking-form" onSubmit={submit}>
                 <div className="tour-booking-step">
                   <span className="tour-booking-step-number" aria-hidden="true">1</span>
                   <div className="tour-field">
-                    <span>Choose your date</span>
+                    <span>{copy.chooseDate}</span>
                     <FlowbiteDatepicker
+                      locale={locale}
                       value={date}
                       onChange={(val) => setDate(val)}
                       isDateAvailable={(day) => isTourDateAvailable(tour, day)}
@@ -187,12 +195,12 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
                 </div>
 
                 <div className="tour-booking-step">
-                  <span className="tour-booking-step-number" aria-live="polite" aria-label={`${travelerCount} travelers`}>{travelerCount}</span>
+                  <span className="tour-booking-step-number" aria-live="polite" aria-label={travelerLabel.replace("{count}", String(travelerCount))}>{travelerCount}</span>
                   <div className="tour-passengers">
-                    <span className="tour-booking-label">Who is traveling?</span>
-                    <Counter label="Adults (12+)" value={adults} onChange={setAdults} min={1} />
-                    <Counter label="Children (3 - 11)" value={children} onChange={setChildren} />
-                    <Counter label="Infants (0 - 2)" value={infants} onChange={setInfants} />
+                    <span className="tour-booking-label">{copy.whoIsTraveling}</span>
+                    <Counter label={`${ui.adults} (12+)`} copy={copy} value={adults} onChange={setAdults} min={1} />
+                    <Counter label={`${ui.children} (3 - 11)`} copy={copy} value={children} onChange={setChildren} />
+                    <Counter label={`${ui.infants} (0 - 2)`} copy={copy} value={infants} onChange={setInfants} />
                   </div>
                 </div>
 
@@ -201,24 +209,24 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
                 ) : null}
 
                 <div className="tour-booking-total">
-                  <span>Trip total</span>
+                  <span>{copy.tripTotal}</span>
                   <strong>{format(total)}</strong>
                 </div>
 
                 <button type="submit" className="btn-primary" disabled={status === "loading"}>
-                  {status === "loading" ? "Booking..." : <>Book now <ArrowRight size={18} strokeWidth={2} aria-hidden="true" /></>}
+                  {status === "loading" ? copy.booking : <>{copy.bookNow} <ArrowRight size={18} strokeWidth={2} aria-hidden="true" /></>}
                 </button>
-                {status === "error" ? <p className="tour-booking-error" role="alert">Something went wrong. Please try again.</p> : null}
+                {status === "error" ? <p className="tour-booking-error" role="alert">{ui.messageError}</p> : null}
               </form>
 
-              <div className="tour-booking-actions" aria-label="Other ways to continue">
+              <div className="tour-booking-actions" aria-label={copy.otherWays}>
                 <button type="button" className="tour-booking-secondary" onClick={favoriteTour}>
                   <Bookmark size={17} strokeWidth={2} aria-hidden="true" />
-                  Save for later
+                  {copy.saveForLater}
                 </button>
                 <a className="tour-booking-question" href={whatsappInquiryUrl(`I want to inquire about a tour (${tour?.title})`)} target="_blank" rel="noreferrer">
                   <MessageCircle size={17} strokeWidth={2} aria-hidden="true" />
-                  Ask a question
+                  {copy.askQuestion}
                 </a>
               </div>
               {actionMessage ? <p className="tour-booking-status" role="status">{actionMessage}</p> : null}
@@ -228,25 +236,25 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
       </div>
 
       <div className="tour-mobile-booking-bar">
-        <div>{requiresInquiry ? <strong>On request</strong> : <><span>Price</span><strong>{format(total)}</strong></>}</div>
+        <div>{requiresInquiry ? <strong>{copy.onRequest}</strong> : <><span>{copy.price}</span><strong>{format(total)}</strong></>}</div>
         <button type="button" className="btn-primary" onClick={() => setMobileOpen(true)}>
-          {requiresInquiry ? "Check availability" : "Book now"} <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+          {requiresInquiry ? copy.checkAvailability : copy.bookNow} <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
     </aside>
   );
 }
 
-function Counter({ label, value, onChange, min = 0 }: { label: string; value: number; onChange: (value: number) => void; min?: number }) {
+function Counter({ label, value, onChange, copy, min = 0 }: { label: string; value: number; onChange: (value: number) => void; copy: ReturnType<typeof bookingCopy>; min?: number }) {
   return (
     <div className="tour-counter">
       <span>{label}</span>
       <div className="tour-counter-controls">
-        <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`Decrease ${label}`}>
+        <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={copy.decrease.replace("{label}", label)}>
           −
         </button>
         <span>{value}</span>
-        <button type="button" onClick={() => onChange(value + 1)} aria-label={`Increase ${label}`}>
+        <button type="button" onClick={() => onChange(value + 1)} aria-label={copy.increase.replace("{label}", label)}>
           +
         </button>
       </div>

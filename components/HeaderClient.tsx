@@ -1,5 +1,6 @@
 "use client";
 
+import { navigationCopy } from "@/lib/navigation-copy";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -672,6 +673,7 @@ export function HeaderClient({
   weather?: EgyptWeatherSnapshot | null;
 }) {
   const copy: Record<string, string> = uiLabels;
+  const navigation = navigationCopy(locale);
   const currentThemeLabels = themeLabels[locale];
   const home: Record<string, string> = labels;
   const pathname = usePathname();
@@ -871,7 +873,7 @@ export function HeaderClient({
     <header ref={headerRef} className={`site-header ${isHome ? "site-header-home" : ""} ${firstStyle ? "site-header-at-top" : ""} ${menuOpen || langOpen ? "site-header-modal-open" : ""}`}>
       <div className="header-frame">
         <div className="header-main">
-          <Link href={withLocale("/", locale)} aria-label="Sun Pyramids home" className="header-logo">
+          <Link href={withLocale("/", locale)} aria-label={navigation.brandHome} className="header-logo">
             <Image src={APPROVED_BRAND_LOGO} alt={siteTitle || "Sun Pyramids Tours"} width={190} height={54} priority />
           </Link>
           <form className="header-search" action={withLocale("/trips", locale)} ref={desktopFormRef}>
@@ -889,7 +891,7 @@ export function HeaderClient({
             <ThemeToggle className="header-theme-toggle" labels={currentThemeLabels} />
             <Link className="circle-action cart-action" href={withLocale("/cart", locale)} aria-label={copy.cart}><CartIcon /></Link>
             <Link className="signin-action" href={withLocale("/auth/sign-in", locale)}>{copy.signIn}</Link>
-            <button aria-controls="mobile-navigation" aria-expanded={menuOpen} aria-label="Open menu" className="circle-action menu-action" onClick={(event) => {
+            <button aria-controls="mobile-navigation" aria-expanded={menuOpen} aria-label={navigation.openMenu} className="circle-action menu-action" onClick={(event) => {
               drawerTriggerRef.current = event.currentTarget;
               focusDrawerSearch.current = false;
               setMenuOpen(true);
@@ -897,7 +899,7 @@ export function HeaderClient({
           </div>
         </div>
         <div className="header-nav-row">
-          <nav className="desktop-nav" aria-label="Primary navigation">{renderPrimaryNavigation()}</nav>
+          <nav className="desktop-nav" aria-label={navigation.primaryNavigation}>{renderPrimaryNavigation()}</nav>
           <div className="header-conversion-actions">
             <Link className="special-offer-link" href={withLocale("/trips?main=special-offers", locale)}>{copy.specialOffer}</Link>
             <Link className="make-trip-action" href={withLocale("/make-your-trip", locale)}>{copy.makeTrip}<ArrowIcon /></Link>
@@ -920,13 +922,13 @@ export function HeaderClient({
 
       {menuOpen ? (
         <div className="mobile-drawer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeMenu(); }}>
-          <div aria-label="Site navigation" aria-modal="true" className="mobile-drawer" id="mobile-navigation" ref={drawerRef} role="dialog">
+          <div aria-label={navigation.siteNavigation} aria-modal="true" className="mobile-drawer" id="mobile-navigation" ref={drawerRef} role="dialog">
             <div className="mobile-drawer-head">
-              <Link href={withLocale("/", locale)} aria-label="Sun Pyramids home" onClick={closeMenu}><Image src={APPROVED_BRAND_LOGO} alt={siteTitle || "Sun Pyramids Tours"} width={180} height={51} /></Link>
-              <button className="circle-action" type="button" onClick={closeMenu} aria-label="Close menu"><CloseIcon /></button>
+              <Link href={withLocale("/", locale)} aria-label={navigation.brandHome} onClick={closeMenu}><Image src={APPROVED_BRAND_LOGO} alt={siteTitle || "Sun Pyramids Tours"} width={180} height={51} /></Link>
+              <button className="circle-action" type="button" onClick={closeMenu} aria-label={navigation.closeMenu}><CloseIcon /></button>
             </div>
             <form className="mobile-drawer-search" action={withLocale("/trips", locale)} ref={mobileFormRef}><SearchIcon /><input name="title" ref={mobileInputRef} placeholder={copy.search} aria-label={copy.search} /><VoiceSearchButton key={locale} locale={locale} voiceLabels={voiceLabels} inputRef={mobileInputRef} formRef={mobileFormRef} onNavigate={closeMenu} /></form>
-            <nav className="mobile-links" aria-label="Primary navigation">{renderPrimaryNavigation(true)}</nav>
+            <nav className="mobile-links" aria-label={navigation.primaryNavigation}>{renderPrimaryNavigation(true)}</nav>
             <div className="mobile-drawer-utilities">
               <ThemeToggle labels={currentThemeLabels} withLabel />
               <LanguageCurrencyTrigger locale={locale} onClick={() => { closeMenu(); openLangModal(); }} />

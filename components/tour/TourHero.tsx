@@ -1,9 +1,10 @@
+import { bookingCopy } from "@/lib/booking-copy";
 import { PriceText } from "@/components/PriceText";
 import { TourBookingTrigger } from "@/components/tour/TourBookingTrigger";
-import type { Tour } from "@/types/api";
+import type { Locale, Tour } from "@/types/api";
 import { OfferValidity } from "@/components/OfferValidity";
 
-export function TourHero({ tour, title }: { tour: Tour | null; title: string }) {
+export function TourHero({ tour, title, locale = "en" }: { tour: Tour | null; title: string; locale?: Locale }) {
   const destination = tour?.destinations?.find((item) => item.global)?.title
     || tour?.destinations?.find((item) => item.featured)?.title
     || tour?.destinations?.[0]?.title
@@ -38,14 +39,14 @@ export function TourHero({ tour, title }: { tour: Tour | null; title: string }) 
       ) : null}
       <div className={`tour-hero-conversion${tour?.is_inquiry ? " is-inquiry" : ""}`}>
         {tour?.is_inquiry ? (
-          <span className="tour-hero-inquiry">Tailored availability</span>
+          <span className="tour-hero-inquiry">{bookingCopy(locale).tailoredAvailability}</span>
         ) : price !== null && price !== undefined && price !== "" ? (
           <div className="tour-hero-price">
             <span className="tour-hero-price-label">From</span>
             <strong className="tour-hero-price-amount"><PriceText amount={price} /></strong>
           </div>
         ) : null}
-        <TourBookingTrigger inquiry={Boolean(tour?.is_inquiry)} />
+        <TourBookingTrigger inquiry={Boolean(tour?.is_inquiry)} locale={locale} />
       </div>
     </header>
   );

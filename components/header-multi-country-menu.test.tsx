@@ -61,7 +61,7 @@ it("shows Destinations after Egypt Tours and reuses the localized country routes
   expect(getByRole("menuitem", { name: "Jordanie" })).toHaveAttribute("aria-current", "page");
   expect(getByRole("menuitem", { name: "Turquie" })).toHaveAttribute("href", "/fr/trips?destination=turkey");
 
-  fireEvent.click(getByRole("button", { name: "Open menu" }));
+  fireEvent.click(getByRole("button", { name: "Ouvrir le menu" }));
   const mobileGroups = container.querySelectorAll(".mobile-links > .mobile-nav-group");
   expect(mobileGroups[0]?.querySelector("summary")).toHaveAttribute("aria-label", "Tours en Égypte");
   expect(mobileGroups[0]?.querySelector('a[href="/fr/destinations/egypt-tours"]')).toHaveTextContent("Tours en Égypte");

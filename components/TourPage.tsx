@@ -45,7 +45,7 @@ export function TourPage({
       <section className="tour-page-shell">
         <div className="tour-hero-stage">
           <TourGallery tour={tour} locale={locale} />
-          <TourHero tour={tour} title={title} />
+          <TourHero tour={tour} title={title} locale={locale} />
         </div>
         <TourPageNavigation
           hasOverview={hasOverview}
