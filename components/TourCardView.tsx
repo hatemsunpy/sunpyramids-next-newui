@@ -1,3 +1,4 @@
+import { discoveryCopy } from "@/lib/discovery-copy";
 import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import Image from "@/components/ResponsiveImage";
@@ -140,13 +141,13 @@ function TourCardPrice({
   );
 }
 
-function TourCardDuration({ duration }: { duration?: string }) {
+function TourCardDuration({ duration, fallback }: { duration?: string; fallback: string }) {
   return (
     <p className="tour-card-duration">
       <span className="tour-card-duration-icon" aria-hidden="true">
         <DurationClockIcon />
       </span>
-      <span>{duration || "Flexible"}</span>
+      <span>{duration || fallback}</span>
     </p>
   );
 }
@@ -172,6 +173,7 @@ export function TourCardView({
   variant?: TourCardVariant;
   showLegacyAction?: boolean;
 }) {
+  const copy = discoveryCopy(locale);
   const slug = tour.slug || String(tour.id || "");
   const title = tour.title || tour.name || "Egypt Tour";
   const legacyDescription = summary ?? (tour.short_description || tour.description || title);
@@ -260,15 +262,15 @@ export function TourCardView({
             {countdown}
             <div className="tour-card-bottom">
               <div>
-                <span>Start From</span>
+                <span>{copy.fromPrice}</span>
                 <div className="tour-card-price-wrap">{priceNode}</div>
               </div>
               {showLegacyAction ? (
                 <div className="tour-card-legacy-details">
-                  <TourCardDuration duration={tour.duration} />
+                  <TourCardDuration duration={tour.duration} fallback={copy.flexible} />
                   <span className="tour-card-legacy-action" aria-hidden="true">{ctaLabel}<ArrowUpRight size={15} /></span>
                 </div>
-              ) : <TourCardDuration duration={tour.duration} />}
+              ) : <TourCardDuration duration={tour.duration} fallback={copy.flexible} />}
             </div>
           </div>
         </Link>
@@ -296,10 +298,10 @@ export function TourCardView({
         </div>
         <div className="tour-card-footer">
           <div className="tour-card-price-block">
-            <span>Start From</span>
+            <span>{copy.fromPrice}</span>
             <div className="tour-card-price-wrap">{priceNode}</div>
           </div>
-          <TourCardDuration duration={tour.duration} />
+          <TourCardDuration duration={tour.duration} fallback={copy.flexible} />
           <TourCardCta href={href} label={ctaLabel} title={title} />
         </div>
       </div>

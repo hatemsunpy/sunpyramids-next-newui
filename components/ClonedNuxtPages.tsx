@@ -1,3 +1,4 @@
+import { paymentCopy } from "@/lib/payment-copy";
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
@@ -123,20 +124,21 @@ export function CartClonePage({ checkout = false, locale = "en" }: { checkout?: 
 
 export function PaymentStatusPage({ provider, status, callback, locale = "en" }: { provider: string; status: string; callback: PaymentCallbackKind; locale?: Locale }) {
   return (
-    <Suspense fallback={<PaymentCallbackShell provider={provider} title="Updating Payment" />}>
+    <Suspense fallback={<PaymentCallbackShell provider={provider} locale={locale} />}>
       <PaymentCallbackStatus provider={provider} status={status} callback={callback} locale={locale} />
     </Suspense>
   );
 }
 
-function PaymentCallbackShell({ provider, title }: { provider: string; title: string }) {
+function PaymentCallbackShell({ provider, locale }: { provider: string; locale: Locale }) {
+  const copy = paymentCopy(locale);
   return (
     <main className="payment-status">
       <section className="status-card">
         <p className="eyebrow">{provider}</p>
         <div className="payment-mark is-loading" aria-hidden="true" />
-        <h1>{title}</h1>
-        <p className="muted">Please wait while we confirm your payment with Sun Pyramids Tours.</p>
+        <h1>{copy.updating}</h1>
+        <p className="muted">{copy.confirming}</p>
       </section>
     </main>
   );

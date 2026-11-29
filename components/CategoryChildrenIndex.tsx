@@ -1,3 +1,5 @@
+import { uiCopy } from "@/lib/ui-copy";
+import { discoveryCopy } from "@/lib/discovery-copy";
 import { notFound } from "next/navigation";
 import { DiscoveryHero } from "@/components/DiscoveryHero";
 import { EmptyState } from "@/components/EmptyState";
@@ -23,6 +25,8 @@ type Props = {
 };
 
 export async function CategoryChildrenIndex({ slug, locale = "en" }: Props) {
+  const labels = discoveryCopy(locale);
+  const ui = uiCopy(locale);
   const rootSlug = slug[0];
   const [pageResult, categoryResult] = await Promise.all([
     resolveEgyptToursPage(slug, locale),
@@ -102,11 +106,11 @@ export async function CategoryChildrenIndex({ slug, locale = "en" }: Props) {
   const pageTitle =
     page?.title ||
     page?.name ||
-    (rootSlug === "nile-cruises" ? "Nile Cruises" : "Multi Days Tours");
+    (rootSlug === "nile-cruises" ? ui.nileCruises : ui.multiDays);
 
   const breadcrumbs = [
-    { label: "Home", href: withLocale("/", locale) },
-    { label: "Egypt Tours" },
+    { label: ui.home, href: withLocale("/", locale) },
+    { label: ui.egyptTours },
     { label: pageTitle },
   ];
 
@@ -128,7 +132,7 @@ export async function CategoryChildrenIndex({ slug, locale = "en" }: Props) {
           <DiscoveryHero
             title={pageTitle}
             breadcrumbs={breadcrumbs}
-            eyebrow="Curated Egypt Packages"
+            eyebrow={labels.egyptPackages}
             description={page?.short_description || page?.description || page?.content}
             totalCount={meta?.total}
             bgImage={page?.banner || "/images/mainBanner.webp"}
@@ -144,9 +148,10 @@ export async function CategoryChildrenIndex({ slug, locale = "en" }: Props) {
                 </div>
               ) : (
                 <EmptyState
-                  title="No tours available in this category"
-                  description="We are currently updating our itinerary departures for this selection. Please browse all our Egypt tours."
-                  actionLabel="Browse all Egypt tours"
+                  regionLabel={labels.noResults}
+                  title={labels.noCategoryTours}
+                  description={labels.noCategoryToursHint}
+                  actionLabel={labels.browseEgyptTours}
                   actionHref={withLocale("/trips", locale)}
                 />
               )}
@@ -159,8 +164,8 @@ export async function CategoryChildrenIndex({ slug, locale = "en" }: Props) {
 
   const eyebrow =
     rootSlug === "nile-cruises"
-      ? "Nile Cruise Collection"
-      : "Curated Egypt Packages";
+      ? labels.cruiseCollection
+      : labels.egyptPackages;
 
   return (
     <SiteShell locale={locale}>

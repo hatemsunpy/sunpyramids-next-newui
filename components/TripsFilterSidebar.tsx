@@ -1,5 +1,6 @@
 "use client";
 
+import { discoveryCopy } from "@/lib/discovery-copy";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { ApiPage, Locale, TripTaxonomy } from "@/types/api";
@@ -32,6 +33,9 @@ export function TripsFilterSidebar({
   totalResults?: number;
 }) {
   const copy = uiCopy(locale);
+  const labels = discoveryCopy(locale);
+  const countTemplate = totalResults === 1 ? labels.singleTourCount : labels.multipleTourCount;
+  const [beforeCount, afterCount] = countTemplate.split("{count}");
   const tripsPath = withLocale("/trips", locale);
   const multiCountry = taxonomy.allCategories.find((item) => item.slug === MULTI_COUNTRY_PARENT_SLUG);
   // allCategories contains the children even when the API omits the parent from facet counts.
@@ -327,7 +331,7 @@ export function TripsFilterSidebar({
             aria-expanded={openGroups.categories}
             onClick={() => toggleGroup("categories")}
           >
-            <span>Experience Categories</span>
+            <span>{labels.experienceCategories}</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="6 9 12 15 18 9" />
             </svg>
@@ -367,8 +371,8 @@ export function TripsFilterSidebar({
       {/* Top Controls Bar with active count & Mobile Filter button */}
       <div className="discovery-controls-bar">
         <p className="results-headline">
-          Showing <strong>{totalResults}</strong> {totalResults === 1 ? "tour" : "tours"}
-          {active.title ? ` for "${active.title}"` : ""}
+          {beforeCount}<strong>{totalResults}</strong>{afterCount}
+          {active.title ? labels.searchQualifier.replace("{query}", () => active.title ?? "") : ""}
         </p>
 
         <div className="controls-actions">
@@ -392,7 +396,7 @@ export function TripsFilterSidebar({
               <line x1="9" y1="8" x2="15" y2="8" />
               <line x1="17" y1="16" x2="23" y2="16" />
             </svg>
-            <span>Filters</span>
+            <span>{labels.filters}</span>
             {activeFilterCount > 0 && <span className="badge">{activeFilterCount}</span>}
           </button>
         </div>
@@ -400,16 +404,16 @@ export function TripsFilterSidebar({
 
       {/* Active Filter Pills Strip */}
       {hasActiveFilters && (
-        <div className="discovery-active-strip" aria-label="Active filters">
-          <span className="active-label">Active:</span>
+        <div className="discovery-active-strip" aria-label={labels.activeFilters}>
+          <span className="active-label">{labels.active}</span>
 
           {active.title && (
             <Link
               href={clearFilterHref("title")}
               className="active-tag"
-              title={`Remove search filter "${active.title}"`}
+              title={labels.removeSearch.replace("{label}", active.title)}
             >
-              <span>Search: &ldquo;{active.title}&rdquo;</span>
+              <span>{copy.search}: &ldquo;{active.title}&rdquo;</span>
               <span className="remove-x" aria-hidden="true">&times;</span>
             </Link>
           )}
@@ -418,7 +422,7 @@ export function TripsFilterSidebar({
             <Link
               href={clearFilterHref("main")}
               className="active-tag"
-              title={`Remove filter "${tourTypeLabel(activeMainCategory)}"`}
+              title={labels.removeFilter.replace("{label}", () => tourTypeLabel(activeMainCategory) ?? "")}
             >
               <span>{tourTypeLabel(activeMainCategory)}</span>
               <span className="remove-x" aria-hidden="true">&times;</span>
@@ -429,7 +433,7 @@ export function TripsFilterSidebar({
             <Link
               href={clearFilterHref("destination")}
               className="active-tag"
-              title={`Remove filter "${activeDestinationLabel}"`}
+              title={labels.removeFilter.replace("{label}", () => activeDestinationLabel)}
             >
               <span>{activeDestinationLabel}</span>
               <span className="remove-x" aria-hidden="true">&times;</span>
@@ -440,7 +444,7 @@ export function TripsFilterSidebar({
             <Link
               href={clearFilterHref("category")}
               className="active-tag"
-              title={`Remove filter "${activeChildCategory.title || activeChildCategory.name}"`}
+              title={labels.removeFilter.replace("{label}", () => activeChildCategory.title || activeChildCategory.name || "")}
             >
               <span>{activeChildCategory.title || activeChildCategory.name}</span>
               <span className="remove-x" aria-hidden="true">&times;</span>
@@ -451,7 +455,7 @@ export function TripsFilterSidebar({
             <Link
               href={clearFilterHref("days")}
               className="active-tag"
-              title={`Remove filter "${durationLabel}"`}
+              title={labels.removeFilter.replace("{label}", () => durationLabel ?? "")}
             >
               <span>{durationLabel}</span>
               <span className="remove-x" aria-hidden="true">&times;</span>
@@ -465,9 +469,9 @@ export function TripsFilterSidebar({
       )}
 
       {/* Desktop Sticky Sidebar */}
-      <aside className="discovery-sidebar" aria-label="Filter tours">
+      <aside className="discovery-sidebar" aria-label={labels.filterTours}>
         <div className="sidebar-header">
-          <h2>Filters</h2>
+          <h2>{labels.filters}</h2>
           {hasActiveFilters && (
             <Link href={tripsPath} className="reset-btn">
               {copy.clearAll || "Reset"}
@@ -489,18 +493,18 @@ export function TripsFilterSidebar({
         ref={drawerRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Filter tours"
+        aria-label={labels.filterTours}
         aria-hidden={!isDrawerOpen}
         inert={!isDrawerOpen ? true : undefined}
         tabIndex={-1}
       >
         <div className="drawer-header">
-          <h3>Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}</h3>
+          <h3>{labels.filters} {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}</h3>
           <button
             type="button"
             className="drawer-close-btn"
             onClick={() => setIsDrawerOpen(false)}
-            aria-label="Close filters"
+            aria-label={labels.closeFilters}
           >
             &times;
           </button>

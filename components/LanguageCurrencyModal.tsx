@@ -1,5 +1,6 @@
 "use client";
 
+import { navigationCopy } from "@/lib/navigation-copy";
 import Image from "@/components/ResponsiveImage";
 import { useProgressRouter as useRouter } from "@/components/useProgressRouter";
 import { useEffect, useRef } from "react";
@@ -10,8 +11,9 @@ import { useCurrency } from "@/components/CurrencyProvider";
 
 export function LanguageCurrencyTrigger({ locale, onClick, className = "" }: { locale: Locale; onClick: () => void; className?: string }) {
   const { selected } = useCurrency();
+  const copy = navigationCopy(locale);
   return (
-    <button className={`header-language ${className}`} type="button" onClick={onClick} aria-label="Language and currency">
+    <button className={`header-language ${className}`} type="button" onClick={onClick} aria-label={copy.languageCurrency}>
       <Image src="/icons/language.svg" alt="" width={20} height={20} aria-hidden="true" />
       <span>
         {locale.toUpperCase()} - {selected?.name ?? UI_DEFAULT_CURRENCY.name}
@@ -30,6 +32,7 @@ export function LanguageCurrencyModal({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const copy = navigationCopy(locale);
   const { currencies, selected, source, setCurrency } = useCurrency();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -89,17 +92,17 @@ export function LanguageCurrencyModal({
   }
 
   return (
-    <div className="lc-modal-backdrop" role="dialog" aria-modal="true" aria-label="Language and Currency" onClick={onClose}>
+    <div className="lc-modal-backdrop" role="dialog" aria-modal="true" aria-label={copy.languageCurrency} onClick={onClose}>
       <div className="lc-modal" ref={dialogRef} onClick={(event) => event.stopPropagation()}>
         <div className="lc-modal-head">
-          <h2>Language and Currency</h2>
-          <button type="button" className="lc-modal-close" ref={closeBtnRef} onClick={onClose} aria-label="Close">
+          <h2>{copy.languageCurrency}</h2>
+          <button type="button" className="lc-modal-close" ref={closeBtnRef} onClick={onClose} aria-label={copy.close}>
             ×
           </button>
         </div>
 
         <div className="lc-section">
-          <p className="lc-label">Currency</p>
+          <p className="lc-label">{copy.currency}</p>
           <div className="lc-grid">
             {currencies.map((currency) => (
               <button
@@ -115,13 +118,13 @@ export function LanguageCurrencyModal({
               </button>
             ))}
             {source === "unavailable" ? (
-              <p className="lc-unavailable" role="status">Currency options are temporarily unavailable.</p>
+              <p className="lc-unavailable" role="status">{copy.currencyUnavailable}</p>
             ) : null}
           </div>
         </div>
 
         <div className="lc-section">
-          <p className="lc-label">Region and Language</p>
+          <p className="lc-label">{copy.regionLanguage}</p>
           <div className="lc-grid">
             {languageOptions.map((lang) => (
               <button

@@ -173,7 +173,7 @@ describe("TripsFilterSidebar — country destinations", () => {
 
   it("shows the localized selection and clears it when choosing an API destination", () => {
     render(<TripsFilterSidebar taxonomy={taxonomy} locale="es" active={{ destination: "Greece", days: 6 }} />);
-    const sidebar = within(screen.getByRole("complementary", { name: /filter tours/i }));
+    const sidebar = within(screen.getByRole("complementary", { name: "Filtrar tours" }));
 
     const greece = sidebar.getByRole("link", { name: "Grecia" });
     expect(greece).toHaveAttribute("aria-current", "true");
@@ -312,21 +312,21 @@ describe("TripsFilterSidebar — Duration active pill", () => {
 });
 
 describe("TripsFilterSidebar — localized Duration pill", () => {
-  const locales: [Locale, string, string][] = [
-    ["fr", "1 Jour", "5 Jours"],
-    ["de", "1 Tag", "5 Tage"],
-    ["it", "1 Giorno", "5 Giorni"],
-    ["pt", "1 Dia", "5 Dias"],
-    ["es", "1 Día", "5 Días"],
-    ["zh", "1天", "5天"],
+  const locales: [Locale, string, string, string][] = [
+    ["fr", "1 Jour", "5 Jours", "Supprimer le filtre « {duration} »"],
+    ["de", "1 Tag", "5 Tage", "Filter „{duration}“ entfernen"],
+    ["it", "1 Giorno", "5 Giorni", "Rimuovi filtro «{duration}»"],
+    ["pt", "1 Dia", "5 Dias", "Remover filtro “{duration}”"],
+    ["es", "1 Día", "5 Días", "Quitar el filtro «{duration}»"],
+    ["zh", "1天", "5天", "移除筛选条件“{duration}”"],
   ];
 
-  it.each(locales)("%s → localized pill labels", (locale, one, five) => {
+  it.each(locales)("%s → localized pill labels", (locale, one, five, removeFilterTitle) => {
     const { unmount } = render(<TripsFilterSidebar taxonomy={taxonomy} locale={locale} active={{ days: 1 }} />);
-    expect(screen.getByTitle(`Remove filter "${one}"`)).toBeTruthy();
+    expect(screen.getByTitle(removeFilterTitle.replace("{duration}", one))).toBeTruthy();
     unmount();
 
     render(<TripsFilterSidebar taxonomy={taxonomy} locale={locale} active={{ days: 5 }} />);
-    expect(screen.getByTitle(`Remove filter "${five}"`)).toBeTruthy();
+    expect(screen.getByTitle(removeFilterTitle.replace("{duration}", five))).toBeTruthy();
   });
 });

@@ -148,6 +148,7 @@ export function HomeSearchShortcutsClient({ locale = "en", destinations, rootCat
               <div className="home-search-field-col">
                 <span>{copy.from}</span>
                 <FlowbiteDatepicker
+                  locale={locale}
                   id="home-make-from-date"
                   name="fromDate"
                   placeholder={copy.selectStartDate}
@@ -165,6 +166,7 @@ export function HomeSearchShortcutsClient({ locale = "en", destinations, rootCat
               <div className="home-search-field-col">
                 <span>{copy.to}</span>
                 <FlowbiteDatepicker
+                  locale={locale}
                   id="home-make-to-date"
                   name="toDate"
                   placeholder={copy.selectEndDate}
@@ -180,6 +182,7 @@ export function HomeSearchShortcutsClient({ locale = "en", destinations, rootCat
             <div className="home-search-field-col">
               <span>{copy.selectMonth}</span>
               <FlowbiteDatepicker
+                locale={locale}
                 id="home-make-month"
                 name="month"
                 placeholder={copy.selectExpectedMonth}
@@ -274,6 +277,7 @@ export function HomeSearchShortcutsClient({ locale = "en", destinations, rootCat
           <div className="home-search-field-col">
             <span className="home-search-field-label">{copy.pickupDate}</span>
             <FlowbiteDatepicker
+              locale={locale}
               name="pickupDate"
               placeholder={copy.choosePickupDate}
               enableTime={true}
@@ -285,6 +289,7 @@ export function HomeSearchShortcutsClient({ locale = "en", destinations, rootCat
             <div className="home-search-field-col">
               <span className="home-search-field-label">{copy.returnDate}</span>
               <FlowbiteDatepicker
+                locale={locale}
                 name="returnDate"
                 placeholder={copy.chooseReturnDate}
                 enableTime={true}

@@ -53,17 +53,17 @@ function renderBooking(tour: Tour = cartTour, locale: Locale = "en") {
   return render(<BookingHarness tour={tour} locale={locale} />);
 }
 
-function selectCalendarDay(container: HTMLElement, day: string) {
-  fireEvent.click(screen.getByPlaceholderText("Select date"));
+function selectCalendarDay(container: HTMLElement, day: string, placeholder = "Select date") {
+  fireEvent.click(screen.getByPlaceholderText(placeholder));
   const cell = [...container.querySelectorAll<HTMLButtonElement>(".flowbite-datepicker-cell:not(.is-other-month)")].find(
     (button) => button.textContent === day,
   )!;
   fireEvent.click(cell);
 }
 
-function submitFrom(container: HTMLElement) {
+function submitFrom(container: HTMLElement, buttonName = /Book now/) {
   const form = container.querySelector<HTMLElement>(".tour-booking-form")!;
-  fireEvent.click(within(form).getByRole("button", { name: /Book now/ }));
+  fireEvent.click(within(form).getByRole("button", { name: buttonName }));
 }
 
 async function renderFilledAndSubmit(tour: Tour = cartTour) {
@@ -114,17 +114,17 @@ it("submits the exact append request and navigates to the cart only after succes
 });
 
 it.each([
-  { label: "an English guest submission", token: null, locale: "en" as const, destination: "/cart" },
-  { label: "a French signed-in submission", token: "synthetic-add-to-cart-token", locale: "fr" as const, destination: "/fr/cart" },
-])("$label preserves identity and localized navigation", async ({ token, locale, destination }) => {
+  { label: "an English guest submission", token: null, locale: "en" as const, destination: "/cart", placeholder: "Select date", buttonName: /^Book now$/ },
+  { label: "a French signed-in submission", token: "synthetic-add-to-cart-token", locale: "fr" as const, destination: "/fr/cart", placeholder: "Sélectionner une date", buttonName: /^Réserver$/ },
+])("$label preserves identity and localized navigation", async ({ token, locale, destination, placeholder, buttonName }) => {
   const fetchSpy = vi.fn().mockResolvedValue(appendSuccess());
   vi.stubGlobal("fetch", fetchSpy);
   if (token) {
     document.cookie = `sunpyramids-token=${encodeURIComponent(token)}; path=/`;
   }
   const { container } = renderBooking(cartTour, locale);
-  selectCalendarDay(container, "1");
-  submitFrom(container);
+  selectCalendarDay(container, "1", placeholder);
+  submitFrom(container, buttonName);
 
   await waitFor(() => expect(router.push).toHaveBeenCalledWith(destination));
   const [, init] = fetchSpy.mock.calls[0];

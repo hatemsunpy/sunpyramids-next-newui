@@ -1,3 +1,5 @@
+import { isLocale } from "@/lib/locales";
+import { discoveryCopy } from "@/lib/discovery-copy";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { Locale } from "@/types/api";
@@ -14,7 +16,7 @@ export type BreadcrumbItem = {
 export async function DiscoveryHero({
   title,
   breadcrumbs = [],
-  breadcrumbLabel = "Breadcrumbs",
+  breadcrumbLabel,
   eyebrow = "Sun Pyramids Tours",
   description,
   totalCount,
@@ -38,6 +40,7 @@ export async function DiscoveryHero({
   children?: ReactNode;
   locale?: Locale | string;
 }) {
+  const copy = discoveryCopy(isLocale(locale) ? locale : "en");
   const bannerImage = bgImage || "/images/mainBanner.webp";
   const mobileBannerImage = mobileBgImage || bannerImage;
   const [preview, mobilePreview] = await Promise.all([
@@ -65,7 +68,7 @@ export async function DiscoveryHero({
     >
       <div className="discovery-hero-inner">
         {breadcrumbs.length > 0 && (
-          <nav className="discovery-breadcrumbs" aria-label={breadcrumbLabel}>
+          <nav className="discovery-breadcrumbs" aria-label={breadcrumbLabel ?? copy.breadcrumbs}>
             {breadcrumbs.map((item, index) => {
               const isLast = index === breadcrumbs.length - 1;
               return (
@@ -96,7 +99,7 @@ export async function DiscoveryHero({
           <div className="discovery-hero-meta">
             {totalCount !== undefined && totalCount !== null && (
               <span className="meta-pill">
-                <strong>{totalCount}</strong> {totalCount === 1 ? "Experience Available" : "Experiences Available"}
+                <strong>{totalCount}</strong> {totalCount === 1 ? copy.singleAvailable : copy.multipleAvailable}
               </span>
             )}
             {metaBadges.map((badge) => (
