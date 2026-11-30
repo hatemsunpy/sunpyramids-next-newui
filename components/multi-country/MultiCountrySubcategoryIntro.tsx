@@ -24,6 +24,10 @@ export function MultiCountrySubcategoryIntro({ page, locale, tours, total }: {
   const excerptSource = page.short_description || page.description || page.content || "";
   const banner = page.banner || page.featured_image || "";
   const phoneBanner = typeof page.phone_banner === "string" ? page.phone_banner : "";
+  // A <picture> with a mobile <source> must not preload its desktop fallback:
+  // that would fetch both variants on mobile. Native eager + high fetch priority
+  // keeps the single selected request fast without a separate preload link.
+  const artDirectedPair = Boolean(banner && phoneBanner);
   const duration = collectionDuration(tours);
   const hasPlaces = collectionPlaces(tours).length > 0;
 
@@ -40,7 +44,10 @@ export function MultiCountrySubcategoryIntro({ page, locale, tours, total }: {
         <div className="mc-dossier-photo">
           <picture>
             {banner && phoneBanner && <source media="(max-width: 768px)" srcSet={responsiveImageSource(phoneBanner, 1080)} />}
-            <ResponsiveImage src={banner || phoneBanner} alt={title} fill priority sizes="(max-width: 1328px) 100vw, 1280px" />
+            <ResponsiveImage src={banner || phoneBanner} alt={title} fill sizes="(max-width: 1328px) 100vw, 1280px"
+              {...(artDirectedPair
+                ? { loading: "eager" as const, fetchPriority: "high" as const }
+                : { priority: true })} />
           </picture>
         </div>
       )}

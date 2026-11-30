@@ -7,6 +7,7 @@ import {
 } from "@/components/multi-country/routes";
 import { MultiCountrySubcategoryToolbar } from "@/components/multi-country/MultiCountrySubcategoryToolbar";
 import { MultiCountrySiblingNav } from "@/components/multi-country/MultiCountrySiblingNav";
+import { MultiCountrySubcategoryIntro } from "./MultiCountrySubcategoryIntro";
 
 let mockSearchParams = new URLSearchParams();
 
@@ -106,6 +107,45 @@ describe("MultiCountrySubcategoryToolbar", () => {
     expect(container.querySelector(".mc-sub-sort")).toBeNull();
     expect(screen.queryByRole("button", { name: "Sort by" })).toBeNull();
     expect(screen.getByRole("link", { name: "All journeys" })).toBeDefined();
+  });
+});
+
+describe("MultiCountrySubcategoryIntro hero loading", () => {
+  afterEach(() => {
+    // React 19 inserts preload links into <head>, outside Testing Library's cleanup.
+    document.head.querySelectorAll('link[rel="preload"][as="image"]').forEach((link) => link.remove());
+  });
+
+  it("does not preload the desktop fallback when a mobile art-directed source is present", () => {
+    const { container } = render(<MultiCountrySubcategoryIntro
+      page={{
+        title: "Egypt and Jordan",
+        banner: "/images/desktop.webp",
+        phone_banner: "/images/mobile.webp",
+      }}
+      locale="en" total={0} tours={[]}
+    />);
+
+    expect(container.querySelector("picture source")).toHaveAttribute("media", "(max-width: 768px)");
+    expect(container.querySelector("picture source")).toHaveAttribute("srcSet", "/images/mobile.webp");
+    const img = container.querySelector<HTMLImageElement>("picture img");
+    expect(img).toHaveAttribute("src", "/images/desktop.webp");
+    expect(img).toHaveAttribute("loading", "eager");
+    expect(img).toHaveAttribute("fetchpriority", "high");
+    expect(document.head.querySelector('link[rel="preload"][as="image"]')).toBeNull();
+  });
+
+  it("keeps the original priority preload when only one banner source exists", () => {
+    const { container } = render(<MultiCountrySubcategoryIntro
+      page={{ title: "Single banner", banner: "/images/only.webp" }}
+      locale="en" total={0} tours={[]}
+    />);
+
+    const img = container.querySelector<HTMLImageElement>("picture img");
+    expect(img).toHaveAttribute("src", "/images/only.webp");
+    expect(img).not.toHaveAttribute("loading");
+    expect(img).not.toHaveAttribute("fetchpriority");
+    expect(document.head.querySelector('link[rel="preload"][as="image"]')).not.toBeNull();
   });
 });
 
