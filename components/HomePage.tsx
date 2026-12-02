@@ -116,8 +116,8 @@ export function HomePage({
                 locale={locale}
                 variant="legacy"
                 imageSizes={index === 0
-                  ? "(max-width: 640px) 850px, (max-width: 1180px) 100vw, 1200px"
-                  : "(max-width: 640px) 750px, (max-width: 1180px) 100vw, 800px"}
+                  ? "(max-width: 640px) 480px, (max-width: 1180px) 100vw, 1200px"
+                  : "(max-width: 640px) 440px, (max-width: 1180px) 50vw, 500px"}
               />
             ))}
           </SwipeCarousel>
@@ -146,7 +146,7 @@ export function HomePage({
             src={heroImages[1] || heroImages[0]}
             alt="Plan a journey across Egypt"
             fill
-            sizes="(max-width: 640px) max(100vw, 600px), (max-width: 1180px) max(100vw, 840px), max(42vw, 1240px)"
+            sizes="(max-width: 640px) calc(100vw - 2rem), (max-width: 1180px) max(100vw, 840px), max(42vw, 1240px)"
           />
         </div>
         <div className="home-plan-section__form">
@@ -169,7 +169,13 @@ export function HomePage({
           />
           <SwipeCarousel className="home-offers-track" ariaLabel={copy.specialOffersTitle}>
             {specialOffers.map((tour) => (
-              <TourCard key={tour.id || tour.slug} tour={tour} locale={locale} isSpecialOffer />
+              <TourCard
+                key={tour.id || tour.slug}
+                tour={tour}
+                locale={locale}
+                isSpecialOffer
+                imageSizes="(max-width: 640px) 305px, (max-width: 1100px) 50vw, 25vw"
+              />
             ))}
           </SwipeCarousel>
         </section>

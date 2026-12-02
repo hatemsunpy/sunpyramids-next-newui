@@ -1,5 +1,4 @@
 import { discoveryCopy } from "@/lib/discovery-copy";
-import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
@@ -202,7 +201,7 @@ export function TourCardView({
   const href = tourPath(slug, locale);
   const photo = imageOf(tour);
   const ctaLabel = labels.viewTour || "View tour";
-  const photoStyle = { "--tour-card-photo": `url(${JSON.stringify(responsiveImageSource(photo, 640))})` } as CSSProperties;
+  const blurredPhoto = responsiveImageSource(photo, 64);
 
   const wishlist = (
     <TourWishlistButtonView
@@ -279,7 +278,7 @@ export function TourCardView({
   }
 
   return (
-    <article className={`tour-card tour-card--frosted ${className}`.trim()} style={photoStyle}>
+    <article className={`tour-card tour-card--frosted ${className}`.trim()} data-tour-card-photo={blurredPhoto}>
       {wishlist}
       {offerBadge}
       <Link className="tour-card-media-link" href={href}>

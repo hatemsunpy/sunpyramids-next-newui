@@ -6,7 +6,6 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { apiGet } from "@/lib/client-api";
 import { TourCardView, type TourCardViewLabels } from "@/components/TourCardView";
 import type { ApiList, Locale, Tour } from "@/types/api";
@@ -148,6 +147,7 @@ export function HomePopularToursClient({
 }) {
   const copy: Record<string, string> = labels;
   const [active, setActive] = useState("recommended");
+  const [hasSwitched, setHasSwitched] = useState(false);
   const [tours, setTours] = useState<Tour[]>(initialTours);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -156,6 +156,7 @@ export function HomePopularToursClient({
 
   async function select(next: Filter) {
     if (next.key === active) return;
+    setHasSwitched(true);
     setActive(next.key);
     const cached = cache.current[next.key];
     if (cached) {
@@ -179,67 +180,56 @@ export function HomePopularToursClient({
 
   return (
     <>
-      <LayoutGroup id="home-popular-tours-tabs">
-        <div
-          {...pillsDrag}
-          className="home-filter-pills"
-          role="tablist"
-          aria-label={copy.popularTitle}
+      <div
+        {...pillsDrag}
+        className="home-filter-pills"
+        role="tablist"
+        aria-label={copy.popularTitle}
+      >
+        {FILTERS.map((filter) => {
+          const isActive = active === filter.key;
+          return (
+            <button
+              aria-selected={isActive}
+              className={`home-filter-tab ${isActive ? "is-active" : ""}`}
+              key={filter.key}
+              onClick={() => select(filter)}
+              role="tab"
+              type="button"
+            >
+              {isActive && <span className="home-filter-pill-highlight" aria-hidden="true" />}
+              <span className="home-filter-pill-label">{copy[filter.labelKey]}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div
+        key={active}
+        className={`home-tour-grid-wrap${hasSwitched ? " is-entering" : ""}`}
+      >
+        <SwipeCarousel
+          aria-busy={loading}
+          ariaLabel={copy.popularTitle}
+          aria-live="polite"
+          className="grid-cards home-tour-grid"
         >
-          {FILTERS.map((filter) => {
-            const isActive = active === filter.key;
-            return (
-              <motion.button
-                aria-selected={isActive}
-                className={`home-filter-tab ${isActive ? "is-active" : ""}`}
-                key={filter.key}
-                onClick={() => select(filter)}
-                role="tab"
-                type="button"
-                whileTap={{ scale: 0.96 }}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="popular-tours-active-highlight"
-                    className="home-filter-pill-highlight"
-                    transition={{
-                      type: "spring",
-                      stiffness: 400,
-                      damping: 32,
-                    }}
+          {loading
+            ? Array.from({ length: 4 }).map((_, index) => <div className="tour-card tour-card-skeleton" key={index} />)
+            : failed
+              ? <div className="home-filter-empty" role="alert">Tours are temporarily unavailable. Please try again.</div>
+            : tours.length
+              ? tours.map((tour) => (
+                  <TourCardView
+                    key={tour.id || tour.slug}
+                    locale={locale}
+                    tour={tour}
+                    labels={uiLabels}
+                    imageSizes="(max-width: 640px) 305px, (max-width: 1100px) 50vw, 25vw"
                   />
-                )}
-                <span className="home-filter-pill-label">{copy[filter.labelKey]}</span>
-              </motion.button>
-            );
-          })}
-        </div>
-      </LayoutGroup>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={active}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          className="home-tour-grid-wrap"
-        >
-          <SwipeCarousel
-            aria-busy={loading}
-            ariaLabel={copy.popularTitle}
-            aria-live="polite"
-            className="grid-cards home-tour-grid"
-          >
-            {loading
-              ? Array.from({ length: 4 }).map((_, index) => <div className="tour-card tour-card-skeleton" key={index} />)
-              : failed
-                ? <div className="home-filter-empty" role="alert">Tours are temporarily unavailable. Please try again.</div>
-              : tours.length
-                ? tours.map((tour) => <TourCardView key={tour.id || tour.slug} locale={locale} tour={tour} labels={uiLabels} />)
-                : <div className="home-filter-empty">No tours are available for this category right now.</div>}
-          </SwipeCarousel>
-        </motion.div>
-      </AnimatePresence>
+                ))
+              : <div className="home-filter-empty">No tours are available for this category right now.</div>}
+        </SwipeCarousel>
+      </div>
     </>
   );
 }

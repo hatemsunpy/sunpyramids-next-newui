@@ -67,7 +67,7 @@ async function transformImage(original: Buffer, width: number, mobileHero: boole
     const cropWidth = Math.ceil(sourceHeight * 9 / 8);
     image.extract({ left: Math.floor((sourceWidth - cropWidth) / 2), top: 0, width: cropWidth, height: sourceHeight });
   }
-  return image.resize({ width, withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
+  return image.resize({ width, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
 }
 
 async function resizeImage(url: URL, width: number, mobileHero: boolean): Promise<CachedImage> {

@@ -6,14 +6,22 @@ import { blurredImageBackground } from "@/lib/image-blur";
 
 const cache = new Map<string, { image: string; expires: number }>();
 const candidates = "img, [style*='background'], .home-help-panel, .page-hero, .landing-hero, .blogs-page-hero, .blog-post-hero, .need-help-band .container-shell, .tour-make-trip, .account-hero";
+const CARD_PHOTO_ATTR = "data-tour-card-photo";
 
 type PendingImage = {
   element: HTMLElement;
   source: string;
   isLoaded: () => boolean;
-  apply: (image: string) => void;
+  readObjectFit: () => "contain" | "cover" | undefined;
+  apply: (image: string, objectFit?: "contain" | "cover") => void;
   cleanup: () => void;
 };
+
+function applyDeferredCardPhoto(element: HTMLElement) {
+  const photo = element.getAttribute(CARD_PHOTO_ATTR);
+  if (!photo) return;
+  element.style.setProperty("--tour-card-photo", `url(${JSON.stringify(photo)})`);
+}
 
 export function ImageBlurEffects() {
   useEffect(() => {
@@ -22,6 +30,30 @@ export function ImageBlurEffects() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tracked = new Map<HTMLElement, PendingImage>();
     const queued = new Set<PendingImage>();
+    const observedCardPhotos = new Map<HTMLElement, string>();
+
+    const cardPhotoObserver = typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const element = entry.target as HTMLElement;
+            cardPhotoObserver?.unobserve(element);
+            applyDeferredCardPhoto(element);
+          }
+        }, { rootMargin: "600px 0px" });
+
+    function observeCardPhoto(element: HTMLElement) {
+      const photo = element.getAttribute(CARD_PHOTO_ATTR);
+      if (!photo) return;
+      if (observedCardPhotos.get(element) === photo) return;
+      observedCardPhotos.set(element, photo);
+      if (!cardPhotoObserver) {
+        applyDeferredCardPhoto(element);
+        return;
+      }
+      cardPhotoObserver.observe(element);
+    }
 
     function schedule() {
       if (disposed || busy || timer) return;
@@ -36,12 +68,18 @@ export function ImageBlurEffects() {
           try {
             const previews = await getImageBlurBatch([...new Set(batch.map((item) => item.source))]);
             if (disposed) return;
-            for (const item of batch) {
-              const preview = previews[item.source];
-              if (!preview) continue;
+            // Read computed layout properties before any DOM writes to avoid forced synchronous reflow.
+            const ready = batch
+              .map((item) => {
+                const preview = previews[item.source];
+                if (!preview || tracked.get(item.element) !== item || item.isLoaded()) return null;
+                return { item, preview, objectFit: item.readObjectFit() };
+              })
+              .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+            for (const { item, preview, objectFit } of ready) {
               if (cache.size >= 512) cache.delete(cache.keys().next().value!);
               cache.set(item.source, { image: preview, expires: Date.now() + 300_000 });
-              if (tracked.get(item.element) === item && !item.isLoaded()) item.apply(preview);
+              item.apply(preview, objectFit);
             }
           } catch {
             // The original image continues loading when a preview is unavailable.
@@ -54,14 +92,21 @@ export function ImageBlurEffects() {
     }
 
     const visibility = new IntersectionObserver((entries) => {
+      const cachedHits: Array<{ item: PendingImage; image: string; objectFit?: "contain" | "cover" }> = [];
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         visibility.unobserve(entry.target);
         const item = tracked.get(entry.target as HTMLElement);
         if (!item || item.isLoaded()) continue;
         const cached = cache.get(item.source);
-        if (cached && cached.expires > Date.now()) item.apply(cached.image);
-        else queued.add(item);
+        if (cached && cached.expires > Date.now()) {
+          cachedHits.push({ item, image: cached.image, objectFit: item.readObjectFit() });
+        } else {
+          queued.add(item);
+        }
+      }
+      for (const hit of cachedHits) {
+        hit.item.apply(hit.image, hit.objectFit);
       }
       schedule();
     }, { rootMargin: "300px" });
@@ -108,10 +153,11 @@ export function ImageBlurEffects() {
         element,
         source: requestSource,
         isLoaded: () => finished || (image.complete && image.naturalWidth > 0),
-        apply: (preview) => {
+        readObjectFit: () => (isImage ? (getComputedStyle(element).objectFit === "contain" ? "contain" : "cover") : undefined),
+        apply: (preview, objectFit) => {
           if (isImage) {
             element.style.setProperty("--site-image-blur", blurredImageBackground(preview));
-            element.style.setProperty("--site-image-blur-size", getComputedStyle(element).objectFit === "contain" ? "contain" : "cover");
+            element.style.setProperty("--site-image-blur-size", objectFit ?? "cover");
             element.classList.add("site-image-loading");
           } else {
             element.style.backgroundImage = `${background}, ${blurredImageBackground(preview)}`;
@@ -132,13 +178,21 @@ export function ImageBlurEffects() {
     }
 
     function scan(root: ParentNode) {
-      if (root instanceof HTMLElement && root.matches(candidates)) track(root);
+      if (root instanceof HTMLElement) {
+        if (root.hasAttribute(CARD_PHOTO_ATTR)) observeCardPhoto(root);
+        if (root.matches(candidates)) track(root);
+      }
+      root.querySelectorAll<HTMLElement>(`[${CARD_PHOTO_ATTR}]`).forEach(observeCardPhoto);
       root.querySelectorAll<HTMLElement>(candidates).forEach(track);
     }
 
     const mutations = new MutationObserver((records) => {
       for (const record of records) {
         if (record.type === "attributes" && record.target instanceof HTMLElement) {
+          if (record.attributeName === CARD_PHOTO_ATTR) {
+            observeCardPhoto(record.target);
+            continue;
+          }
           // Skip style writes on elements that can never be blur candidates
           // (e.g. button glass --button-glass-x/y vars). Same final blur
           // result; avoids getComputedStyle/layout work on every pointermove.
@@ -150,15 +204,28 @@ export function ImageBlurEffects() {
       for (const [element, item] of tracked) {
         if (!element.isConnected) { item.cleanup(); queued.delete(item); tracked.delete(element); }
       }
+      for (const element of observedCardPhotos.keys()) {
+        if (!element.isConnected) {
+          cardPhotoObserver?.unobserve(element);
+          observedCardPhotos.delete(element);
+        }
+      }
     });
     scan(document);
-    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcset", "style", "data-image-source"] });
+    mutations.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["src", "srcset", "style", "data-image-source", CARD_PHOTO_ATTR],
+    });
     return () => {
       disposed = true;
       clearTimeout(timer);
       mutations.disconnect();
       visibility.disconnect();
+      cardPhotoObserver?.disconnect();
       tracked.forEach((item) => item.cleanup());
+      observedCardPhotos.clear();
       queued.clear();
     };
   }, []);
