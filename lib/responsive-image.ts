@@ -18,10 +18,14 @@ export function remoteImageURL(source: string): URL | undefined {
 // pixels; wider requests keep the original file.
 const logoVariantMaxWidth = 500;
 
-export function responsiveImageSource(source: string, width: number): string {
+export const HOME_HERO_MOBILE = "hero-mobile";
+
+export function responsiveImageSource(source: string, width: number, variant?: typeof HOME_HERO_MOBILE): string {
   if (source === APPROVED_BRAND_LOGO && width <= logoVariantMaxWidth) {
     return "/images/logo-500.webp";
   }
   if (!remoteImageURL(source)) return source;
-  return `/media/image?${new URLSearchParams({ url: source, w: String(width) })}`;
+  const query = new URLSearchParams({ url: source, w: String(width) });
+  if (variant) query.set("variant", variant);
+  return `/media/image?${query}`;
 }

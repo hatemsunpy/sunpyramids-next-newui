@@ -68,6 +68,7 @@ describe("media image service", () => {
       { url: valid, w: "999" },
       { url: valid, w: "0" },
       { url: "", w: "640" },
+      { url: valid, w: "640", variant: "arbitrary-crop" },
     ];
     for (const params of cases) {
       const response = await GET(requestFor(params));
@@ -89,6 +90,36 @@ describe("media image service", () => {
     // A passthrough would still be 800x500; the service must downscale.
     expect(metadata.width).toBe(256);
     expect(metadata.height).toBe(160);
+  });
+
+  it("crops only the sides of a wide hero and keeps the regular variant separate", async () => {
+    const original = await sharp({ create: { width: 900, height: 400, channels: 3, background: "blue" } })
+      .composite([{ input: await solidPng(450, 400, "#00ff00"), top: 0, left: 225 }])
+      .png().toBuffer();
+    const fetchImage = vi.fn().mockResolvedValue(imageResponse(original));
+    vi.stubGlobal("fetch", fetchImage);
+    const source = "https://sunpyramidtours.com/wide-hero.png";
+    const params = { url: source, w: "256" };
+
+    const regular = Buffer.from(await (await GET(requestFor(params))).arrayBuffer());
+    const mobile = Buffer.from(await (await GET(requestFor({ ...params, variant: "hero-mobile" }))).arrayBuffer());
+
+    expect(await sharp(regular).metadata()).toMatchObject({ width: 256, height: 114 });
+    expect(await sharp(mobile).metadata()).toMatchObject({ width: 256, height: 228 });
+    expect((await meanChannels(mobile)).g).toBeGreaterThan(245);
+    expect(fetchImage).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the original aspect ratio when the CMS already provides a portrait hero", async () => {
+    const original = await solidPng(400, 800, "green");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(imageResponse(original)));
+    const response = await GET(requestFor({
+      url: "https://sunpyramidtours.com/portrait-hero.png",
+      w: "256",
+      variant: "hero-mobile",
+    }));
+    expect(response.status).toBe(200);
+    expect(await sharp(Buffer.from(await response.arrayBuffer())).metadata()).toMatchObject({ width: 256, height: 512 });
   });
 
   it("serves resized bytes and shares concurrent requests for the same source", async () => {
