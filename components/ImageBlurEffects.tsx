@@ -68,6 +68,7 @@ export function ImageBlurEffects() {
 
     function track(element: HTMLElement) {
       const isImage = element instanceof HTMLImageElement;
+      if (isImage && element.matches(".hero-media-slide[aria-hidden=\"true\"]")) return;
       const originalBackground = element.style.backgroundImage;
       const background = isImage ? "" : originalBackground || getComputedStyle(element).backgroundImage;
       const previous = tracked.get(element);

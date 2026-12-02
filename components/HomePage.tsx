@@ -82,7 +82,7 @@ export function HomePage({
   return (
     <main className="home-page home-page--redesign">
       <section className="home-hero-v2">
-        <HomeHeroScene images={heroImages} alt="Sun Pyramids Tours Egypt experience" slides={heroCopySlides} />
+        <HomeHeroScene key={JSON.stringify(heroImages)} images={heroImages} alt="Sun Pyramids Tours Egypt experience" slides={heroCopySlides} />
         <nav className="home-mobile-shortcuts" aria-label="Quick trip actions">
           <Link href={withLocale("/make-your-trip", locale)}><ShortcutIcon type="make" /><strong>{copy.makeTripShort}</strong></Link>
           <Link href={withLocale("/trips", locale)}><ShortcutIcon type="find" /><strong>{copy.findTripShort}</strong></Link>
