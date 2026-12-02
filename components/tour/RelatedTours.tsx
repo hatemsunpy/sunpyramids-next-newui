@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
 import { PriceText } from "@/components/PriceText";
@@ -39,14 +38,12 @@ export function RelatedTours({ tours, locale }: { tours: Tour[]; locale: Locale 
             const summary = (item.seo?.meta_description ?? "").trim();
             const price = item.price ?? item.start_from ?? item.adult_price;
             const href = tourPath(slug, locale);
-            const photoStyle = image
-              ? ({ "--tour-card-photo": `url(${JSON.stringify(responsiveImageSource(image, 640))})` } as CSSProperties)
-              : undefined;
+            const blurredPhoto = image ? responsiveImageSource(image, 64) : undefined;
             return (
               <article
                 className={`tour-related-card tour-related-card--frosted ${image ? "has-image" : ""}`.trim()}
                 key={item.id || item.slug}
-                style={photoStyle}
+                data-tour-card-photo={blurredPhoto}
               >
                 <TourWishlistButtonView
                   tour={{ id: item.id, title: item.title, wishlisted_exists: item.wishlisted_exists }}

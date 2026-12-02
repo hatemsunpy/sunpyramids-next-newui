@@ -60,4 +60,17 @@ describe("site-wide image blur", () => {
     expect(requestPreviews).toHaveBeenLastCalledWith(["/images/source-after.webp"]);
     expect(container.querySelector("img")).toHaveClass("site-image-loading");
   });
+
+  it("defers frosted tour-card backdrop CSS variables until observed", () => {
+    const { container } = render(
+      <>
+        <ImageBlurEffects />
+        <article className="tour-card tour-card--frosted" data-tour-card-photo="/media/image?url=https%3A%2F%2Fcdn.sunpyramidstours.com%2Fsample.webp&w=64" />
+      </>
+    );
+    const card = container.querySelector("article")!;
+    expect(card.style.getPropertyValue("--tour-card-photo")).toBe(
+      'url("/media/image?url=https%3A%2F%2Fcdn.sunpyramidstours.com%2Fsample.webp&w=64")'
+    );
+  });
 });

@@ -29,7 +29,11 @@ describe("responsive image helpers", () => {
     );
   });
 
-  it.each([256, 384, 500])("serves the approved logo from the exact-aspect variant at width %i", (width) => {
+  it.each([128, 256])("serves the approved logo from the compact exact-aspect variant at width %i", (width) => {
+    expect(responsiveImageSource("/images/logo.webp", width)).toBe("/images/logo-256.webp");
+  });
+
+  it.each([384, 500])("serves the approved logo from the exact-aspect variant at width %i", (width) => {
     expect(responsiveImageSource("/images/logo.webp", width)).toBe("/images/logo-500.webp");
   });
 

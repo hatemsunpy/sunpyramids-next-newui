@@ -1,0 +1,605 @@
+.page-hero {
+  min-height: 22rem;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.38)),
+    url("/images/aboutusmainbanner.png") center/cover;
+  padding: 7rem 1rem 4rem;
+  border-bottom-left-radius: var(--spt-radius-curved, 16px);
+  border-bottom-right-radius: var(--spt-radius-curved, 16px);
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(13, 24, 48, 0.08);
+}
+
+.tour-page-hero {
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+}
+
+.tour-page-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.page-hero-media {
+  object-fit: cover;
+  z-index: 0;
+}
+
+.page-hero h1 {
+  font-size: clamp(2.4rem, 6vw, 5rem);
+  margin: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.original-page-hero {
+  min-height: 26rem;
+  display: flex;
+  align-items: end;
+  color: #fff;
+  background-position: center;
+  background-size: cover;
+  padding: 9rem clamp(1rem, 4vw, 5rem) 3rem;
+  border-bottom-left-radius: var(--spt-radius-curved, 16px);
+  border-bottom-right-radius: var(--spt-radius-curved, 16px);
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(13, 24, 48, 0.08);
+}
+
+.original-page-hero h1 {
+  width: min(100%, 75rem);
+  margin: 0 auto;
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  text-shadow: 0 4px 40px #00000066, 0 4px 24px #00000033;
+}
+
+.original-content-section {
+  padding-block: 4rem;
+  background: var(--spt-surface);
+}
+
+.about-intro,
+.impact-overview,
+.planner-layout,
+.contact-clone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(22rem, 0.9fr);
+  gap: 2rem;
+  align-items: center;
+  padding-block: 4rem;
+}
+
+.about-intro {
+  background: var(--spt-surface);
+}
+
+.about-intro h2,
+.impact-overview h2,
+.planner-layout h2,
+.contact-info-panel h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+.about-intro img,
+.impact-overview img {
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  object-fit: cover;
+}
+
+.about-gallery,
+.gallery-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 2rem clamp(1rem, 4vw, 5rem);
+  background: var(--spt-surface);
+}
+
+.about-gallery img,
+.gallery-strip img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  border-radius: 1rem;
+  object-fit: cover;
+}
+
+.about-goals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding-block: 3rem;
+}
+
+.about-goals article,
+.contact-info-panel,
+.planner-form {
+  background: var(--spt-surface);
+  border: 1px solid #eeeeee;
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+
+
+.about-goals h3 {
+  margin: 0 0 0.75rem;
+  color: var(--spt-link);
+  font-size: 1.5rem;
+}
+
+.team-section,
+.faq-teaser {
+  padding-block: 4rem;
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.team-grid img {
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  background: var(--spt-surface-soft);
+  object-fit: cover;
+}
+
+.planner-layout {
+  align-items: start;
+}
+
+.planner-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.planner-form input,
+.contact-clone input,
+.contact-clone textarea {
+  width: 100%;
+  border: 1px solid #eeeeee;
+  border-radius: 1rem;
+  padding: 1rem;
+  outline: 0;
+}
+
+.step-label {
+  color: var(--spt-link);
+  font-weight: 800;
+}
+
+.contact-methods {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+}
+
+.contact-methods a {
+  color: var(--spt-link);
+  font-weight: 700;
+}
+
+.impact-overview {
+  background: var(--spt-surface);
+}
+
+.need-help-band {
+  padding: 3rem clamp(1rem, 4vw, 5rem);
+  background: #eeeeee;
+}
+
+.need-help-band .container-shell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-radius: 1rem;
+  background: var(--spt-surface) url("/images/linearNeedHelp-repaired.webp") right center/auto 100% no-repeat;
+  padding: 2rem;
+}
+
+.need-help-band h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.account-layout,
+.cart-layout,
+.event-detail-layout {
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-block: 4rem;
+}
+
+.account-layout aside,
+.cart-summary {
+  display: grid;
+  gap: 0.5rem;
+  align-self: start;
+  border: 1px solid #eeeeee;
+  border-radius: 1rem;
+  background: var(--spt-surface);
+  padding: 1rem;
+}
+
+.account-layout aside a {
+  border-radius: 999px;
+  padding: 0.8rem 1rem;
+  font-weight: 700;
+}
+
+.account-layout aside a:hover {
+  background: var(--spt-surface-soft);
+  color: var(--spt-link);
+}
+
+.account-card,
+.cart-empty,
+.cart-summary,
+.status-card {
+  border: 1px solid #eeeeee;
+  border-radius: 1rem;
+  background: var(--spt-surface);
+  padding: 1.5rem;
+}
+
+.account-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.account-form input,
+.checkout-form-card input,
+.checkout-form-card select,
+.checkout-form-card textarea {
+  width: 100%;
+  border: 1px solid #eeeeee;
+  border-radius: 1rem;
+  padding: 1rem;
+  outline: 0;
+}
+
+.account-list {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.account-list article {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid #eeeeee;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+
+.account-card h2,
+.cart-empty h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.8rem, 3vw, 3rem);
+}
+
+.cart-layout {
+  grid-template-columns: minmax(0, 1fr) 22rem;
+}
+
+.cart-summary strong {
+  color: var(--spt-link);
+  font-size: 2rem;
+}
+
+.payment-status {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #eeeeee;
+  padding: 1rem;
+}
+
+.status-card {
+  width: min(100%, 36rem);
+  text-align: center;
+}
+
+.status-card h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 5vw, 4rem);
+}
+
+.payment-mark {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  margin: 0 auto 1.5rem;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: #fff;
+  font-size: 4rem;
+  font-weight: 800;
+}
+
+.payment-mark.is-loading {
+  border: 6px solid #f3f4f6;
+  border-top-color: var(--secondary);
+  background: transparent;
+  animation: spin 900ms linear infinite;
+}
+
+.payment-mark.is-error {
+  background: #dc2626;
+}
+
+.status-actions {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.trips-layout {
+  display: grid;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 3rem clamp(1rem, 4vw, 5rem);
+  background: var(--spt-surface);
+}
+
+.trips-filter {
+  position: sticky;
+  top: 9rem;
+  display: grid;
+  gap: 0.75rem;
+  align-self: start;
+  max-height: calc(100vh - 11rem);
+  overflow: auto;
+  border: 1px solid #eeeeee;
+  border-radius: 1.5rem;
+  padding: 1.25rem;
+}
+
+.trips-filter h3 {
+  margin: 1rem 0 0.25rem;
+  color: var(--spt-link);
+}
+
+.trips-filter h3:first-child {
+  margin-top: 0;
+}
+
+.trips-filter > span,
+.trips-filter a {
+  border-radius: 999px;
+  background: var(--spt-surface-soft);
+  padding: 0.65rem 0.85rem;
+  font-weight: 600;
+}
+
+.cart-inline-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.cart-inline-form > input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #eeeeee;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
+
+.cart-option-fieldset {
+  min-width: 0;
+  grid-column: 1 / -1;
+  border: 1px solid #eeeeee;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
+
+.cart-option-fieldset legend {
+  padding-inline: 0.35rem;
+  font-weight: 700;
+}
+
+.account-profile-forms,
+.profile-image-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.profile-image-form {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.profile-image-form img {
+  width: 6rem;
+  height: 6rem;
+  border-radius: 1rem;
+  object-fit: cover;
+}
+
+.team-card {
+  overflow: hidden;
+  border: 1px solid #e6e6e6;
+  border-radius: 1rem;
+  text-align: center;
+}
+
+.team-card h3 {
+  margin: 1rem 1rem 0.25rem;
+  color: #125e87;
+}
+
+.team-card p {
+  margin: 0 1rem 1.25rem;
+  color: var(--spt-muted);
+}
+
+.trips-filter a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.trips-filter a.is-active {
+  background: #e9eefc;
+  color: var(--spt-link);
+}
+
+.trips-filter small {
+  color: var(--spt-muted);
+  font-size: 0.75rem;
+}
+
+.trips-results {
+  min-width: 0;
+}
+
+.event-detail-layout {
+  grid-template-columns: minmax(0, 1fr) 24rem;
+}
+
+.landing-hero {
+  min-height: 85vh;
+  display: flex;
+  align-items: end;
+  color: #fff;
+  background-position: center;
+  background-size: cover;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.55)), var(--landing-desktop-image);
+  padding: 8rem clamp(1rem, 4vw, 5rem) 5rem;
+}
+
+.landing-hero > div {
+  width: min(100%, 48rem);
+}
+
+@media (max-width: 767px) {
+  .landing-hero {
+    background-image: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.55)), var(--landing-mobile-image);
+  }
+}
+
+.landing-hero h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(3rem, 7vw, 6rem);
+  line-height: 1;
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.45);
+}
+
+.landing-hero .eyebrow {
+  color: #fff;
+}
+
+.landing-hero-description {
+  max-width: 42rem;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.6;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
+}
+
+.landing-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.book-trip-why .why-grid {
+  padding-block: 0;
+}
+
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding-block: 4rem;
+}
+
+.why-grid article,
+.landing-contact {
+  border: 1px solid #eeeeee;
+  border-radius: 1rem;
+  background: var(--spt-surface);
+  padding: 1.5rem;
+}
+
+.landing-contact {
+  margin-bottom: 4rem;
+}
+
+.book-trip-contact .landing-contact {
+  max-width: 54rem;
+  margin: 0 auto;
+}
+
+.content-prose {
+  font-size: 1.05rem;
+  line-height: 1.8;
+}
+
+.content-prose img {
+  max-width: 100%;
+  border-radius: 1rem;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 2rem;
+}
+
+.form-card {
+  background: var(--spt-surface);
+  border: 1px solid #eeeeee;
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+}
+
+.form-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.tour-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 1.5rem;
+}
+
+.booking-panel {
+  position: sticky;
+  top: 7rem;
+  align-self: start;
+  background: var(--spt-surface);
+  border: 1px solid #eeeeee;
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+}

@@ -153,6 +153,22 @@
   padding: 0.45rem;
   box-sizing: border-box;
   user-select: none;
+  animation: spt-datepicker-enter 0.16s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes spt-datepicker-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 :root[data-theme="dark"] .flowbite-datepicker-popover {

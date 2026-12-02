@@ -2,7 +2,6 @@
 
 import { calendarCopy } from "@/lib/calendar-copy";
 import * as React from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
 import type { Locale } from "@/types/api";
 import { cn } from "@/lib/utils";
@@ -508,18 +507,13 @@ export function FlowbiteDatepicker({
       </div>
 
       {/* Floating Flowbite Calendar Dropdown */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            ref={popoverRef}
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-            className="flowbite-datepicker-popover"
-            role="dialog"
-            aria-label={isMonthPicker ? copy.monthPicker : copy.calendar}
-          >
+      {isOpen && (
+        <div
+          ref={popoverRef}
+          className="flowbite-datepicker-popover"
+          role="dialog"
+          aria-label={isMonthPicker ? copy.monthPicker : copy.calendar}
+        >
             {/* Header with Navigation & Title */}
             <div className="flowbite-datepicker-header">
               <button
@@ -758,9 +752,8 @@ export function FlowbiteDatepicker({
                 Clear
               </button>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }

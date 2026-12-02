@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { motion } from "motion/react";
 import { Check, ChevronRight, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -43,22 +42,14 @@ const DropdownMenuContent = React.forwardRef<
         ref={ref}
         sideOffset={sideOffset}
         align={align}
-        asChild
+        className={cn(
+          "animate-ui-dropdown-content",
+          "z-50 min-w-[12rem] overflow-x-hidden overflow-y-auto rounded-2xl p-1.5 shadow-2xl outline-none",
+          className
+        )}
         {...props}
       >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: -4 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: -4 }}
-          transition={{ duration: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className={cn(
-            "animate-ui-dropdown-content",
-            "z-50 min-w-[12rem] overflow-x-hidden overflow-y-auto rounded-2xl p-1.5 shadow-2xl outline-none",
-            className
-          )}
-        >
-          {children}
-        </motion.div>
+        {children}
       </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
@@ -245,20 +236,12 @@ const DropdownMenuSubContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.SubContent
     ref={ref}
-    asChild
+    className={cn(
+      "animate-ui-dropdown-content z-50 min-w-[10rem] overflow-hidden rounded-2xl p-1.5 shadow-2xl outline-none",
+      className
+    )}
     {...props}
-  >
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95, x: -4 }}
-      animate={{ opacity: 1, scale: 1, x: 0 }}
-      exit={{ opacity: 0, scale: 0.95, x: -4 }}
-      transition={{ duration: 0.1, ease: [0.16, 1, 0.3, 1] }}
-      className={cn(
-        "animate-ui-dropdown-content z-50 min-w-[10rem] overflow-hidden rounded-2xl p-1.5 shadow-2xl outline-none",
-        className
-      )}
-    />
-  </DropdownMenuPrimitive.SubContent>
+  />
 ));
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
 

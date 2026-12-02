@@ -18,12 +18,33 @@
   scrollbar-width: thin;
   scrollbar-color: var(--spt-border, #cbd5e1) transparent;
 
+  &[data-state="open"] {
+    animation: spt-dropdown-enter 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-state="open"] {
+      animation: none;
+    }
+  }
+
   &::-webkit-scrollbar {
     width: 6px;
   }
   &::-webkit-scrollbar-thumb {
     background: var(--spt-border, #cbd5e1);
     border-radius: 999px;
+  }
+}
+
+@keyframes spt-dropdown-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -305,74 +326,4 @@
 
 :root[data-theme="dark"] .search-select-item .search-select-check {
   color: var(--spt-link, #a9beff);
-}
-
-/* ==========================================================================
-   Category Subcategory Filter Pills (Nile Cruises & Multi-Day Tours)
-   ========================================================================== */
-
-.category-sub-filter-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 1.5rem 0 2rem;
-}
-
-.category-sub-pills {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-}
-
-.category-sub-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1.25rem;
-  border-radius: 9999px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
-  background: var(--spt-surface-subtle, #f7f7f7);
-  color: var(--spt-ink, #2d3748);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  transition: all 0.2s ease;
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover {
-    background: #eeeeee;
-    color: var(--spt-ink, #1a202c);
-  }
-
-  &.is-active {
-    background: var(--spt-anchor-soft, #e9eefc);
-    color: var(--spt-link, #163a96);
-    font-weight: 600;
-    border-color: rgba(22, 58, 150, 0.18);
-  }
-}
-
-:root[data-theme="dark"] .category-sub-pill {
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--spt-text-secondary, #cbd5e1);
-  border-color: rgba(255, 255, 255, 0.08);
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--spt-text-primary, #ffffff);
-  }
-
-  &.is-active {
-    background: rgba(59, 130, 246, 0.2);
-    color: var(--spt-link, #a9beff);
-    border-color: rgba(169, 190, 255, 0.35);
-  }
-}
-
-.category-sub-sort {
-  margin-left: auto;
 }

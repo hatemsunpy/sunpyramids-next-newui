@@ -13,14 +13,18 @@ export function remoteImageURL(source: string): URL | undefined {
   return url;
 }
 
-// Approved local brand logo only: the generated variant keeps the exact
+// Approved local brand logo only: the generated variants keep the exact
 // 500:141 source aspect (logo CSS uses height:auto) and lossless-exact alpha
 // pixels; wider requests keep the original file.
+const logoCompactMaxWidth = 256;
 const logoVariantMaxWidth = 500;
 
 export const HOME_HERO_MOBILE = "hero-mobile";
 
 export function responsiveImageSource(source: string, width: number, variant?: typeof HOME_HERO_MOBILE): string {
+  if (source === APPROVED_BRAND_LOGO && width <= logoCompactMaxWidth) {
+    return "/images/logo-256.webp";
+  }
   if (source === APPROVED_BRAND_LOGO && width <= logoVariantMaxWidth) {
     return "/images/logo-500.webp";
   }
