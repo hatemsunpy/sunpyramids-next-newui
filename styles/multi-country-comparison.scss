@@ -1,5 +1,4 @@
 .site-shell-v2 {
-  .mc-itinerary-compare { padding: 0 22px 14px; }
   .mc-compare-select { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--spt-border-subtle); border-radius: 999px; background: var(--spt-surface-card); color: var(--spt-link); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 180ms ease, border-color 180ms ease; }
   .mc-compare-select:hover, .mc-compare-select[aria-pressed="true"] { border-color: var(--spt-link); background: var(--spt-anchor-soft); }
   .mc-compare-tray {
@@ -43,7 +42,7 @@
   .mc-compare-table tr > :first-child { position: sticky; left: 0; min-width: 138px; max-width: 138px; z-index: 1; background: var(--spt-surface-card); color: var(--spt-text-secondary); border-right: 1px solid var(--spt-border-subtle); }
   .mc-compare-table a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--spt-link); }
   .mc-compare-table tr:last-child > * { border-bottom: 0; }
-  :is(.mc-compare-tray, .mc-compare-dialog, .mc-itinerary-compare) button:focus-visible, .mc-compare-dialog a:focus-visible, .mc-compare-table-wrap:focus-visible { outline: 3px solid var(--spt-focus); outline-offset: 3px; }
+  :is(.mc-compare-tray, .mc-compare-dialog) button:focus-visible, .mc-compare-select:focus-visible, .mc-compare-dialog a:focus-visible, .mc-compare-table-wrap:focus-visible { outline: 3px solid var(--spt-focus); outline-offset: 3px; }
 
   @media (max-width: 720px) {
     .mc-compare-tray { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 24px); padding: 12px; gap: 8px; border-radius: 16px; }
