@@ -119,12 +119,11 @@ export type HeaderUiLabels = {
   makeTrip: string;
 } & Record<(typeof DESTINATION_DIRECTORY_LINKS)[number][0], string>;
 
-function NavigationPreview({ href, title, image, onClick, priority }: {
+function NavigationPreview({ href, title, image, onClick }: {
   href: string;
   title?: string;
   image?: string;
   onClick: () => void;
-  priority?: boolean;
 }) {
   return (
     <div className="dropdown-panel__preview" aria-hidden="true">
@@ -137,7 +136,7 @@ function NavigationPreview({ href, title, image, onClick, priority }: {
               alt=""
               fill
               sizes="260px"
-              priority={priority}
+              loading="eager"
               className="dropdown-preview-img dropdown-preview-img--visible"
             />
           )}
@@ -632,16 +631,17 @@ function NavDropdown({
             ) : null}
           </div>
         ) : null}
-        <NavigationPreview
-          href={withLocale(previewHref, locale)}
-          title={previewTitle}
-          image={previewImage}
-          priority
-          onClick={() => {
-            clearCloseTimeout();
-            setOpen(false);
-          }}
-        />
+        {open && (
+          <NavigationPreview
+            href={withLocale(previewHref, locale)}
+            title={previewTitle}
+            image={previewImage}
+            onClick={() => {
+              clearCloseTimeout();
+              setOpen(false);
+            }}
+          />
+        )}
       </div>
     </div>
   );

@@ -16,13 +16,16 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it("recognizes new API children on direct locale routes and targets the child preview", () => {
   const { container } = render(<Header locale="fr"
     categories={[{ slug: "middle-east-tours", title: "API root" }]}
-    multiCountryChildren={[{ slug: "new-api-combination", title: "API child", label: "API child" }]}
+    multiCountryChildren={[{ slug: "new-api-combination", title: "API child", label: "API child", featured_image: "/images/egypt-jordan.webp" }]}
   />);
+  expect(container.querySelector('.dropdown-panel--with-preview .dropdown-preview-card')).toBeNull();
   fireEvent.click(container.querySelector('.dropdown .nav-dropdown-head__toggle')!);
   const current = container.querySelector('.dropdown-child-link[aria-current="page"]');
   expect(current).toHaveAttribute("href", "/fr/egypt-tours/new-api-combination");
   expect(container.querySelector('.dropdown-link-item--active')).toHaveAttribute("href", "/fr/egypt-tours/middle-east-tours");
   expect(container.querySelector('.dropdown-preview-card')).toHaveAttribute("href", "/fr/egypt-tours/new-api-combination");
+  const previewSource = container.querySelector('.dropdown-preview-img')?.getAttribute("src") ?? "";
+  expect(decodeURIComponent(previewSource)).toContain("/images/egypt-jordan.webp");
   fireEvent.click(container.querySelector('.menu-toggle') ?? container.querySelector('button[aria-controls="mobile-navigation"]')!);
   const mobileChild = container.querySelector('#mobile-navigation a[href="/fr/egypt-tours/new-api-combination"]');
   expect(mobileChild).toHaveAttribute("aria-current", "page");

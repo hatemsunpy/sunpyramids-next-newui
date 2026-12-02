@@ -114,6 +114,14 @@
   color: var(--spt-link);
 }
 
+@font-face {
+  font-family: "Trip Sans Hero";
+  src: url("/fonts/TripSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: optional;
+}
+
 .home-hero-v2 {
   position: relative;
   width: 100%;
@@ -171,7 +179,7 @@
   margin-bottom: 0;
 }
 
-.home-hero-v2__copy {
+.home-hero-v2__copy--transition {
   animation: home-hero-copy-in 0.6s ease both;
 }
 
@@ -187,7 +195,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-hero-v2__copy {
+  .home-hero-v2__copy--transition {
     animation: none;
   }
 }
@@ -2866,6 +2874,7 @@
 
   .home-hero-v2__copy h1,
   .home-hero-v2__copy h2 {
+    font-family: "Trip Sans Hero", sans-serif;
     max-width: 10ch;
     font-size: clamp(1.8rem, 8.5vw, 2.6rem);
   }

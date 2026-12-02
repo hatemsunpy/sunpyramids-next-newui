@@ -3,6 +3,9 @@
 import Image from "@/components/ResponsiveImage";
 import { useEffect, useRef, useState } from "react";
 
+const SLIDE_DURATION_MS = 5000;
+const NEXT_SLIDE_LEAD_MS = 2000;
+
 export type HomeHeroCopySlide = {
   title: string;
   accent: string;
@@ -27,8 +30,25 @@ export function HomeHeroScene({
 
   useEffect(() => {
     if (count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setActive((current) => (current + 1) % count), 5000);
-    return () => window.clearInterval(timer);
+    const firstImage = firstImageRef.current;
+    let timer: number | undefined;
+
+    function startRotation() {
+      if (timer !== undefined) return;
+      timer = window.setInterval(() => setActive((current) => (current + 1) % count), SLIDE_DURATION_MS);
+    }
+
+    if (!firstImage || firstImage.complete) startRotation();
+    else {
+      firstImage.addEventListener("load", startRotation, { once: true });
+      firstImage.addEventListener("error", startRotation, { once: true });
+    }
+
+    return () => {
+      window.clearInterval(timer);
+      firstImage?.removeEventListener("load", startRotation);
+      firstImage?.removeEventListener("error", startRotation);
+    };
   }, [count]);
 
   useEffect(() => {
@@ -36,14 +56,15 @@ export function HomeHeroScene({
     const firstImage = firstImageRef.current;
     let timer: number | undefined;
     function prepareNext() {
-      // The next slide can load after the visible image, without downloading
-      // the whole gallery or a second copy of each original CMS image.
+      if (timer !== undefined) return;
+      // Leave the network to the current slide and other visible content
+      // until the next slide is close to its automatic transition.
       timer = window.setTimeout(() => {
         const next = (active + 1) % count;
         setPrepared(current => current.includes(next) ? current : [...current, next]);
-      }, 250);
+      }, SLIDE_DURATION_MS - NEXT_SLIDE_LEAD_MS);
     }
-    if (firstImage?.complete) prepareNext();
+    if (!firstImage || firstImage.complete) prepareNext();
     else {
       firstImage?.addEventListener("load", prepareNext, { once: true });
       firstImage?.addEventListener("error", prepareNext, { once: true });
@@ -102,7 +123,7 @@ export function HomeHeroScene({
       <div className="home-hero-v2__veil" />
       <div className="home-hero-v2__inner">
         {copy && (
-          <div className="home-hero-v2__copy" key={active}>
+          <div className={`home-hero-v2__copy${active === 0 ? "" : " home-hero-v2__copy--transition"}`} key={active}>
             <TitleTag>
               <span className="home-hero-v2__title-row">{copy.title}</span>{" "}
               <span className="home-hero-v2__title-row home-hero-v2__title-row--accent">
