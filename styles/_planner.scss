@@ -1113,3 +1113,39 @@
     }
   }
 }
+
+// -----------------------------------------------------------------------------
+// Inline validation states for the trip planner and rental request forms.
+// Theme-independent: --spt-danger-text resolves from the active token set.
+// -----------------------------------------------------------------------------
+.site-shell-v2 .planner-page {
+  .planner-field.is-invalid {
+    .input-wrap {
+      > input,
+      > select,
+      > textarea {
+        border-color: var(--spt-danger-text);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 18%, transparent);
+
+        &:focus {
+          border-color: var(--spt-danger-text);
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 24%, transparent);
+        }
+      }
+
+      .search-select-trigger {
+        border-color: var(--spt-danger-text);
+      }
+    }
+
+    > label,
+    .field-label {
+      color: var(--spt-danger-text);
+    }
+  }
+
+  .field-inline-error {
+    margin-top: 0.15rem;
+    font-size: 0.8rem;
+  }
+}

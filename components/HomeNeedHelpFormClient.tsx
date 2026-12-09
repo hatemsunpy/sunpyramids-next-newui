@@ -6,6 +6,7 @@ import { apiGet, apiPost } from "@/lib/client-api";
 import { generateRecaptchaToken } from "@/lib/recaptcha";
 import { RecaptchaTimeoutError, recaptchaTimeoutMessage } from "@/lib/recaptcha-timeout";
 import { withLocale } from "@/lib/locales";
+import { toast } from "@/lib/toast";
 import type { Locale } from "@/types/api";
 import { PhoneCountryInput, phoneCountryCopy, type PhoneCountry, type PhoneCountryLoadState } from "@/components/PhoneCountryInput";
 import { SearchSelectDropdown } from "@/components/SearchSelectDropdown";
@@ -84,7 +85,9 @@ export function HomeNeedHelpFormClient({ locale = "en", labels, uiLabels }: { lo
       saveSensitiveHandoff(SENSITIVE_HANDOFF_KEYS.thankfulName, { text: boundedHandoffText(name) });
       router.push(withLocale("/thankful", locale));
     } catch (error) {
-      setErrorMessage(error instanceof RecaptchaTimeoutError ? recaptchaTimeoutMessage[locale] : "Something went wrong. Please try again.");
+      const message = error instanceof RecaptchaTimeoutError ? recaptchaTimeoutMessage[locale] : "Something went wrong. Please try again.";
+      setErrorMessage(message);
+      toast.error(message);
       setPending(false);
     }
   }

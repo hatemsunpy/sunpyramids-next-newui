@@ -57,6 +57,8 @@ type PhoneCountryInputProps = {
   name?: string;
   required?: boolean;
   defaultValue?: string;
+  invalid?: boolean;
+  describedBy?: string;
 };
 
 const visitorCountryEndpoint =
@@ -93,6 +95,8 @@ export function PhoneCountryInput({
   name = "phone",
   required = false,
   defaultValue = "",
+  invalid = false,
+  describedBy,
 }: PhoneCountryInputProps) {
   const availableCountries = React.useMemo(
     () => countries.filter((country) => country.name && country.phone_code),
@@ -374,8 +378,15 @@ export function PhoneCountryInput({
           pattern={defaultValue && !edited ? undefined : hasExpectedLength ? `[0-9]{${expectedLength}}` : "[0-9]+"}
           title={validationMessage}
           aria-label={copy.phoneWithoutCountryCode}
-          aria-invalid={hasLengthError || undefined}
-          aria-describedby={hasLengthError ? feedbackId : !isReady ? statusId : undefined}
+          aria-invalid={(hasLengthError || invalid) || undefined}
+          aria-describedby={
+            [
+              hasLengthError ? feedbackId : !isReady ? statusId : undefined,
+              describedBy,
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
         />
       </div>
 

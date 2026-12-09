@@ -17,6 +17,7 @@ import { withLocale } from "@/lib/locales";
 import { blogJourneyCopy } from "@/lib/blog-copy";
 import { bookingCopy } from "@/lib/booking-copy";
 import { uiCopy } from "@/lib/ui-copy";
+import { toast } from "@/lib/toast";
 import { emitGenerateLead } from "@/lib/analytics/datalayer";
 import {
   SENSITIVE_HANDOFF_KEYS,
@@ -188,10 +189,10 @@ export function BlogJourneyForm({
       });
       router.push(withLocale("/thankful", locale));
     } catch (error) {
+      const message = error instanceof Error && error.message ? error.message : copy.messageError;
       setStatus("error");
-      setErrorMessage(
-        error instanceof Error && error.message ? error.message : copy.messageError,
-      );
+      setErrorMessage(message);
+      toast.error(message);
     }
   }
 

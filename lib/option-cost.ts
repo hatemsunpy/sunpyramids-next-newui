@@ -3,8 +3,7 @@ export function optionCost(option: any, adults: number, children: number): numbe
   const baseChildPrice = Number(option?.child_price ?? 0);
   const groups = Array.isArray(option?.pricing_groups) ? option.pricing_groups : [];
   if (groups.length) {
-    const totalPeople = adults + children;
-    const group = groups.find((g: any) => totalPeople >= Number(g?.from) && totalPeople <= Number(g?.to));
+    const group = groups.find((g: any) => adults >= Number(g?.from) && adults <= Number(g?.to));
     if (group) {
       return Number(group.price ?? baseAdultPrice) * adults + Number(group.child_price ?? baseChildPrice) * children;
     }

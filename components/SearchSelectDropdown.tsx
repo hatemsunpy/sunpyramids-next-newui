@@ -27,6 +27,8 @@ export interface SearchSelectDropdownProps {
   onChange?: (value: string) => void;
   required?: boolean;
   disabled?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
   variant?: "search" | "boxed" | "pill";
   iconType?: "location" | "duration" | "sort" | "country" | "none";
   menuTitle?: string;
@@ -44,6 +46,8 @@ export function SearchSelectDropdown({
   onChange,
   required = false,
   disabled = false,
+  invalid = false,
+  describedBy,
   variant = "search",
   iconType,
   menuTitle,
@@ -126,6 +130,7 @@ export function SearchSelectDropdown({
           if (!isControlled) setInternalValue(e.target.value);
           onChange?.(e.target.value);
         }}
+        aria-invalid={invalid || undefined}
         tabIndex={-1}
         className="search-select-native-accessible"
       >
@@ -151,6 +156,8 @@ export function SearchSelectDropdown({
         }}
       >
         <DropdownMenuTrigger asChild>
+          {/* aria-invalid is a global ARIA state mirrored from the native select. */}
+          {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
           <button
             type="button"
             disabled={disabled}
@@ -159,9 +166,12 @@ export function SearchSelectDropdown({
               variant === "boxed" && "search-select-trigger--boxed",
               variant === "pill" && "search-select-trigger--pill",
               isPlaceholder ? "is-placeholder" : "is-selected",
-              disabled && "is-disabled"
+              disabled && "is-disabled",
+              invalid && "is-invalid"
             )}
             aria-label={placeholder}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
             aria-expanded={open}
           >
             <span className="search-select-value truncate text-[0.85rem] font-medium">

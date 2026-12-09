@@ -382,3 +382,68 @@ it("does not send a contact request when country loading fails", async () => {
   fireEvent.submit(form);
   expect(requests).toHaveLength(0);
 });
+
+it("shows inline rental errors, focuses the first missing field, and skips route checks", async () => {
+  const { container } = render(<CurrencyProvider><PlannerRequestFlow route="rent-car" /></CurrencyProvider>);
+  const form = container.querySelector("form")!;
+  await waitFor(() => expect(screen.getByRole("button", { name: "Country calling code: Egypt +20" })).toBeEnabled());
+  const requestCount = requests.length;
+
+  fireEvent.submit(form);
+
+  const pickup = form.querySelector<HTMLSelectElement>("#planner-pickup-loc")!;
+  expect(pickup).toHaveAttribute("aria-invalid", "true");
+  expect(container.querySelector("#planner-pickup-loc-error")).toHaveTextContent(/Please select/i);
+  expect(container.querySelector("#planner-fullname-error")).toHaveTextContent("Please enter Full Name.");
+  expect(container.querySelector("#planner-email-error")).toHaveTextContent("Please enter Email.");
+  expect(container.querySelector("#planner-phone-error")).toHaveTextContent("Please enter Phone.");
+  expect(container.querySelector("#planner-nationality-error")).toHaveTextContent("Please select Nationality.");
+  expect(requests).toHaveLength(requestCount);
+  expect(requests.some((request) => request.endpoint === "car/rental/search/for/route")).toBe(false);
+  expect(document.activeElement).toBe(
+    pickup.closest(".search-select-dropdown-container")?.querySelector(".search-select-trigger"),
+  );
+
+  fill(form, "pickupLocationId", "1");
+  expect(pickup).not.toHaveAttribute("aria-invalid");
+  expect(container.querySelector("#planner-pickup-loc-error")).toBeNull();
+});
+
+it("shows inline errors for missing custom-trip dates before verification", async () => {
+  const { container } = render(<CurrencyProvider><PlannerRequestFlow route="make-your-trip" /></CurrencyProvider>);
+  const form = container.querySelector("form")!;
+  await waitFor(() => expect(screen.getByRole("button", { name: "Country calling code: Egypt +20" })).toBeEnabled());
+
+  fireEvent.submit(form);
+
+  const start = form.querySelector<HTMLInputElement>("#planner-start-date")!;
+  expect(start).toHaveAttribute("aria-invalid", "true");
+  expect(container.querySelector("#planner-start-date-error")).toHaveTextContent("Please select Start / Arrival Date.");
+  expect(container.querySelector("#planner-end-date-error")).toHaveTextContent("Please select End / Departure Date.");
+  expect(container.querySelector("#planner-fullname-error")).not.toBeNull();
+  expect(document.activeElement).toBe(start);
+  expect(generateRecaptchaToken).not.toHaveBeenCalled();
+  expect(requests).toHaveLength(0);
+});
+
+it("shows inline tour-inquiry errors and focuses the first missing field", async () => {
+  const ui = render(<ContactForm tourId={19} tourTitle="Fixture tour" />);
+  const form = ui.container.querySelector("form")!;
+  await waitFor(() => expect(screen.getByRole("button", { name: "Country calling code: Egypt +20" })).toBeEnabled());
+
+  fireEvent.submit(form);
+
+  const name = form.querySelector<HTMLInputElement>("#tour-inquiry-name")!;
+  expect(name).toHaveAttribute("aria-invalid", "true");
+  expect(ui.container.querySelector("#tour-inquiry-name-error")).toHaveTextContent("Please enter Full Name.");
+  expect(ui.container.querySelector("#tour-inquiry-country-error")).toHaveTextContent("Please select Nationality.");
+  expect(ui.container.querySelector("#tour-inquiry-phone-error")).toHaveTextContent("Please enter Phone.");
+  expect(ui.container.querySelector("#tour-inquiry-email-error")).toHaveTextContent("Please enter Email.");
+  expect(ui.container.querySelector("#tour-inquiry-message-error")).toHaveTextContent("Please enter Write Us.");
+  expect(document.activeElement).toBe(name);
+  expect(requests).toHaveLength(0);
+
+  fill(form, "name", "Test Guest");
+  expect(name).not.toHaveAttribute("aria-invalid");
+  expect(ui.container.querySelector("#tour-inquiry-name-error")).toBeNull();
+});

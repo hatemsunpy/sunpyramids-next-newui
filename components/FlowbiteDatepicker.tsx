@@ -20,6 +20,8 @@ export interface FlowbiteDatepickerProps {
   isDateAvailable?: (dateString: string) => boolean;
   required?: boolean;
   disabled?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
   className?: string;
   autoClose?: boolean;
   enableTime?: boolean;
@@ -121,6 +123,8 @@ export function FlowbiteDatepicker({
   isDateAvailable,
   required = false,
   disabled = false,
+  invalid = false,
+  describedBy,
   className,
   autoClose = true,
   enableTime = false,
@@ -513,7 +517,8 @@ export function FlowbiteDatepicker({
         className={cn(
           "flowbite-datepicker-input-wrapper",
           isOpen && "is-open",
-          disabled && "is-disabled"
+          disabled && "is-disabled",
+          invalid && "is-invalid"
         )}
       >
         <span className="flowbite-datepicker-icon-wrap" aria-hidden="true">
@@ -536,6 +541,8 @@ export function FlowbiteDatepicker({
           placeholder={placeholder ?? copy.selectDate}
           value={selectedDateStr ? (isMonthPicker ? formatDisplayMonth(selectedDateStr, locale) : formatDisplayDate(selectedDateStr, locale, enableTime)) : ""}
           disabled={disabled}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           aria-haspopup="dialog"
           aria-controls={isOpen ? popoverId : undefined}
           onClick={(e) => {

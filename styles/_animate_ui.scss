@@ -212,6 +212,23 @@
     }
   }
 
+  // Semantic invalid state for both the boxed and pill variants. Declared
+  // after the variant rules so the danger border always wins.
+  &.is-invalid {
+    border-color: var(--spt-danger-text, #b42318);
+    color: var(--spt-danger-text, #b42318);
+
+    .search-select-value {
+      color: var(--spt-danger-text, #b42318);
+    }
+
+    &:focus-visible,
+    &[data-state="open"] {
+      border-color: var(--spt-danger-text, #b42318);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text, #b42318) 22%, transparent);
+    }
+  }
+
   &:disabled,
   &.is-disabled {
     opacity: 0.6;

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AuthFlow } from "@/components/CustomerFlows";
+import { locales } from "@/lib/locales";
+import { uiCopy } from "@/lib/ui-copy";
 
 const push = vi.hoisted(() => vi.fn());
 
@@ -162,5 +164,17 @@ describe("auth flow UI contract", () => {
     expect(within(crossLinks).getByRole("link", { name: "Log in" })).toBeInTheDocument();
     expect(within(crossLinks).getByRole("link", { name: "Create an Account" })).toBeInTheDocument();
     expect(within(crossLinks).queryByRole("link", { name: "Did you forget your password?" })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)("renders localized Sign in submit button separate from welcome heading in %s", (locale) => {
+    const copy = uiCopy(locale);
+    expect(copy.signInSubmit).not.toBe(copy.welcome);
+    if (locale === "en") expect(copy.signInSubmit).toBe("Sign in");
+
+    render(<AuthFlow mode="sign-in" locale={locale} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: copy.welcome })).toBeInTheDocument();
+    const submitButton = screen.getByRole("button", { name: copy.signInSubmit });
+    expect(submitButton).toHaveAttribute("type", "submit");
   });
 });

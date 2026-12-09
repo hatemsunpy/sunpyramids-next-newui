@@ -37,6 +37,16 @@
     cursor: not-allowed;
     pointer-events: none;
   }
+
+  &.is-invalid {
+    border-color: var(--spt-danger-text);
+    background: color-mix(in srgb, var(--spt-danger-text) 6%, var(--spt-surface));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 16%, transparent);
+
+    .flowbite-datepicker-icon-wrap {
+      color: var(--spt-danger-text);
+    }
+  }
 }
 
 :root[data-theme="dark"] .flowbite-datepicker-input-wrapper {
@@ -52,6 +62,16 @@
     border-color: var(--spt-link, #a9beff);
     box-shadow: 0 0 0 3px rgba(169, 190, 255, 0.2);
     background: #202a35;
+  }
+
+  &.is-invalid {
+    border-color: var(--spt-danger-text);
+    background: color-mix(in srgb, var(--spt-danger-text) 10%, var(--spt-surface-raised));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 22%, transparent);
+
+    .flowbite-datepicker-icon-wrap {
+      color: var(--spt-danger-text);
+    }
   }
 }
 

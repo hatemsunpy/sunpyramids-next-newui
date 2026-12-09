@@ -44,6 +44,11 @@
 
     &:has([aria-invalid="true"]) {
       border-color: var(--spt-danger-text);
+
+      &:focus-within {
+        border-color: var(--spt-danger-text);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 20%, transparent);
+      }
     }
 
     button.phone-country-trigger {
@@ -123,6 +128,25 @@
 
 .phone-country-field p.phone-country-feedback,
 .phone-country-field p.phone-country-status.is-error { color: var(--spt-danger-text); }
+
+// Shared inline validation message used by checkout, cart editor, planner and
+// inquiry/contact forms. Kept global (batch-one) so every form surface inherits
+// the same semantic danger styling in light and dark themes.
+.field-inline-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  color: var(--spt-danger-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.field-error-icon {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+}
 
 .phone-country-flag {
   width: 28px;
