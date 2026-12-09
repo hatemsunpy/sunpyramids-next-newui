@@ -160,6 +160,19 @@
   }
 }
 
+.flowbite-datepicker-popover.is-viewport {
+  position: static;
+  margin: 6px 0 0;
+}
+
+.flowbite-datepicker-popover.is-viewport:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 @keyframes spt-datepicker-enter {
   from {
     opacity: 0;

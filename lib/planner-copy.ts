@@ -31,6 +31,7 @@ const en = {
   stillExploring: "Still exploring",
   startDate: "Start / Arrival Date",
   endDate: "End / Departure Date",
+  endDateBeforeStart: "The departure date must be on or after the arrival date.",
   expectedMonth: "Expected Travel Month",
   selectMonth: "Select month and year",
   estimatedDuration: "Estimated Duration (Days)",
@@ -44,6 +45,7 @@ const en = {
   requestItinerary: "Request Custom Itinerary",
   rentalCurrencyUnavailable: "Currency options are temporarily unavailable. Please try again before booking a rental.",
   returnRequired: "Return date and time are required for round trips.",
+  returnBeforePickup: "The return must be on or after the pickup date and time.",
 };
 
 const copies = {
@@ -92,6 +94,8 @@ const copies = {
     requestItinerary: "Demander un itinéraire sur mesure",
     rentalCurrencyUnavailable: "Les devises sont temporairement indisponibles. Veuillez réessayer avant de réserver.",
     returnRequired: "La date et l’heure de retour sont nécessaires pour un aller-retour.",
+    returnBeforePickup: "Le retour ne peut pas précéder la date et l’heure de prise en charge.",
+    endDateBeforeStart: "La date de départ doit être la même que la date d’arrivée ou être postérieure.",
   },
   de: {
     transferType: "Transferart",
@@ -137,6 +141,8 @@ const copies = {
     requestItinerary: "Individuelle Reiseroute anfragen",
     rentalCurrencyUnavailable: "Die Währungsauswahl ist vorübergehend nicht verfügbar. Bitte versuchen Sie es vor der Buchung erneut.",
     returnRequired: "Für Hin- und Rückfahrten sind Rückfahrtdatum und -uhrzeit erforderlich.",
+    returnBeforePickup: "Die Rückfahrt darf nicht vor dem Abholtermin liegen.",
+    endDateBeforeStart: "Das Abreisedatum darf nicht vor dem Anreisedatum liegen.",
   },
   it: {
     transferType: "Tipo di trasferimento",
@@ -182,6 +188,8 @@ const copies = {
     requestItinerary: "Richiedi un itinerario su misura",
     rentalCurrencyUnavailable: "Le valute non sono temporaneamente disponibili. Riprova prima di prenotare.",
     returnRequired: "Per andata e ritorno servono la data e l’ora del ritorno.",
+    returnBeforePickup: "Il ritorno non può precedere la data e l’ora del prelievo.",
+    endDateBeforeStart: "La partenza deve essere il giorno dell’arrivo o un giorno successivo.",
   },
   pt: {
     transferType: "Tipo de traslado",
@@ -227,6 +235,8 @@ const copies = {
     requestItinerary: "Solicitar roteiro personalizado",
     rentalCurrencyUnavailable: "As opções de moeda estão temporariamente indisponíveis. Tente novamente antes de reservar.",
     returnRequired: "A data e o horário de retorno são obrigatórios para viagens de ida e volta.",
+    returnBeforePickup: "O retorno deve ocorrer na data e no horário da retirada ou depois.",
+    endDateBeforeStart: "A data de partida deve ser igual ou posterior à data de chegada.",
   },
   es: {
     transferType: "Tipo de traslado",
@@ -272,6 +282,8 @@ const copies = {
     requestItinerary: "Solicitar un itinerario personalizado",
     rentalCurrencyUnavailable: "Las opciones de moneda no están disponibles temporalmente. Inténtalo de nuevo antes de reservar.",
     returnRequired: "La fecha y la hora de regreso son obligatorias para los traslados de ida y vuelta.",
+    returnBeforePickup: "El regreso no puede ser anterior a la fecha y la hora de recogida.",
+    endDateBeforeStart: "La fecha de salida debe ser igual o posterior a la fecha de llegada.",
   },
   zh: {
     transferType: "接送类型",
@@ -317,6 +329,8 @@ const copies = {
     requestItinerary: "申请定制行程",
     rentalCurrencyUnavailable: "货币选项暂时不可用，请稍后重试再预订。",
     returnRequired: "往返接送必须填写返程日期和时间。",
+    returnBeforePickup: "返程日期和时间不得早于接客日期和时间。",
+    endDateBeforeStart: "离开日期必须为抵达当天或之后。",
   },
 } satisfies Record<Locale, typeof en>;
 

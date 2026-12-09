@@ -862,6 +862,29 @@
       }
     }
 
+    .checkout-payment-notice {
+      padding: 1rem;
+      border: 1px solid var(--spt-border);
+      border-radius: 8px;
+      background: var(--spt-surface);
+      color: var(--spt-ink);
+
+      p {
+        margin: 0 0 0.75rem;
+      }
+
+      a:not(:hover) {
+        color: var(--spt-link);
+        border-color: currentColor;
+      }
+
+      .checkout-notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+    }
+
     .checkout-error-banner {
       background-color: #fee2e2;
       border: 1px solid #fca5a5;
@@ -1019,6 +1042,19 @@
       background-color: var(--spt-surface-soft);
       border-top: 1px solid var(--spt-border);
       border-bottom: 1px solid var(--spt-border);
+
+      .coupon-sign-in {
+        margin: 0;
+        color: var(--spt-ink);
+        font-size: 0.85rem;
+
+        a {
+          color: var(--spt-link);
+          font-weight: 700;
+          text-decoration: underline;
+          text-underline-offset: 0.15em;
+        }
+      }
 
       .coupon-input-group {
         display: flex;

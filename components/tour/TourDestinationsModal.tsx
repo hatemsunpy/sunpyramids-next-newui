@@ -5,6 +5,8 @@ import { ArrowRight, MapPin, Share2, X } from "lucide-react";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { useTourActions } from "@/components/tour/TourActions";
 import { TourSatelliteMap } from "@/components/tour/TourSatelliteMap";
+import { bookingCopy } from "@/lib/booking-copy";
+import { isTourPriceOnRequest } from "@/lib/tour-price-display";
 import type { Locale, Tour } from "@/types/api";
 
 export type TourDestination = NonNullable<Tour["destinations"]>[number];
@@ -32,7 +34,10 @@ function DestinationList({ destinations, activeDestination, onSelect, registerRo
 
 export function TourDestinationsModal({ tour, locale, destinations, open, onClose }: { tour: Tour; locale: Locale; destinations: TourDestination[]; open: boolean; onClose: () => void }) {
   const { format } = useCurrency();
+  const copy = bookingCopy(locale);
   const price = tour.adult_price ?? tour.start_from ?? tour.price;
+  const isInquiry = isTourPriceOnRequest(price, tour.is_inquiry);
+  const hasPrice = price !== null && price !== undefined && price !== "";
   const [activeDestination, setActiveDestination] = useState(destinations[0]);
   const { actionMessage, shareTour } = useTourActions(tour, locale);
   const modalRef = useRef<HTMLElement>(null);
@@ -110,14 +115,16 @@ export function TourDestinationsModal({ tour, locale, destinations, open, onClos
           <div className="tour-destinations-summary">
             <h3>{tour.title || tour.name}</h3>
             <div className="tour-destinations-card">
-              {price !== null && price !== undefined && price !== "" ? (
+              {isInquiry || hasPrice ? (
                 <div className="tour-destinations-price">
-                  <span>Price</span>
-                  <strong>{format(price)}</strong>
+                  {isInquiry ? null : <span>Price</span>}
+                  <strong>{isInquiry ? copy.onRequest : format(price)}</strong>
                 </div>
               ) : null}
               <div className="tour-destinations-actions">
-                <button className="btn-primary tour-destinations-book" type="button" onClick={openBookingPanel}>Book now <ArrowRight size={18} strokeWidth={2} aria-hidden="true" /></button>
+                <button className="btn-primary tour-destinations-book" type="button" onClick={openBookingPanel}>
+                  {isInquiry ? copy.checkAvailability : "Book now"} <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+                </button>
                 <button className="btn-outline tour-destinations-share" type="button" onClick={shareTour}>
                   <Share2 size={16} strokeWidth={2} aria-hidden="true" />
                   Share

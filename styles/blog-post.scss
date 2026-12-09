@@ -493,6 +493,385 @@
   }
 }
 
+/* Match the site-wide --spt-shell / --spt-page-gutter alignment on blog posts */
+.site-shell-v2 .blog-post-page .editorial-hero .editorial-hero-inner,
+.site-shell-v2 .blog-post-page .editorial-container {
+  width: min(calc(100% - var(--spt-page-gutter) - var(--spt-page-gutter)), var(--spt-shell));
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+.site-shell-v2 .blog-post-page .editorial-prose {
+  max-width: none;
+}
+
+.site-shell-v2 .blog-post-page .blog-post-help {
+  width: min(calc(100% - var(--spt-page-gutter) - var(--spt-page-gutter)), var(--spt-shell));
+  margin-inline: auto;
+}
+
+.site-shell-v2 .blog-post-page .editorial-layout {
+  grid-template-columns: minmax(0, 1fr) clamp(350px, 30vw, 396px);
+  gap: clamp(2rem, 3.2vw, 3rem);
+}
+
+.site-shell-v2 .blog-post-page .editorial-sidebar {
+  gap: 1.15rem;
+  top: 5.5rem;
+}
+
+@media (max-width: 1080px) {
+  .site-shell-v2 .blog-post-page .editorial-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+
+  .site-shell-v2 .blog-post-page .editorial-sidebar {
+    position: static;
+    max-width: none;
+  }
+}
+
+.site-shell-v2 .blog-post-page .editorial-toc-card {
+  padding: 1.15rem 1.25rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-post-toc-links {
+  max-height: 215px;
+}
+
+@media (max-height: 940px) and (min-width: 1081px) {
+  .site-shell-v2 .blog-post-page .blog-post-toc-links {
+    max-height: 170px;
+  }
+}
+
+/* Sidebar Plan Your Journey form */
+.site-shell-v2 .blog-post-page .blog-journey-card {
+  background: var(--spt-surface);
+  border: 1px solid var(--spt-border);
+  border-radius: var(--spt-radius-card);
+  padding: 1.2rem;
+  box-shadow: 0 6px 20px rgba(13, 24, 48, 0.06);
+  overflow: visible;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+  color: var(--spt-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+
+  svg {
+    color: var(--spt-amber);
+    flex-shrink: 0;
+  }
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+
+  @media (max-width: 360px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-field {
+  min-width: 0;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-field input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--spt-border);
+  border-radius: 12px;
+  background: var(--spt-surface-soft);
+  color: var(--spt-ink);
+  font-size: 0.85rem;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+
+  &::placeholder {
+    color: var(--spt-muted);
+    font-weight: 400;
+  }
+
+  &:focus-visible {
+    border-color: var(--spt-focus);
+    background: var(--spt-surface);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-focus) 20%, transparent);
+  }
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-card .search-select-trigger.search-select-trigger--boxed {
+  min-height: 42px;
+  height: 42px;
+  padding: 0 0.7rem;
+  border-radius: 12px;
+  background: var(--spt-surface-soft);
+  font-size: 0.84rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-card .search-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.83rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-phone .phone-country-input {
+  min-height: 42px;
+  border-radius: 12px;
+  background: var(--spt-surface-soft);
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-phone .phone-country-input button.phone-country-trigger {
+  min-width: 82px;
+  min-height: 40px;
+  padding: 0 0.45rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-phone .phone-country-flag {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-phone .phone-country-code {
+  font-size: 0.82rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-phone .phone-country-field .phone-country-input input.phone-country-number {
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.86rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-dates .flowbite-datepicker-input-wrapper {
+  min-height: 42px;
+  border-radius: 12px;
+  border-color: var(--spt-border);
+  background: var(--spt-surface-soft);
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-dates .flowbite-datepicker-native-input {
+  height: 40px;
+  font-size: 0.83rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-date-end .flowbite-datepicker-popover {
+  left: auto;
+  right: 0;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-travelers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-counter {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.5rem 0.45rem;
+  border: 1px solid var(--spt-border);
+  border-radius: 12px;
+  background: var(--spt-surface-soft);
+  text-align: center;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-counter .counter-label strong {
+  display: block;
+  color: var(--spt-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-counter .counter-label span {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--spt-muted);
+  font-size: 0.63rem;
+  line-height: 1.25;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-counter .counter-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-counter .counter-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--spt-border);
+  border-radius: 8px;
+  background: var(--spt-surface);
+  color: var(--spt-anchor);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--spt-anchor);
+    background: var(--spt-anchor-soft);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-counter .counter-value {
+  color: var(--spt-ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-notes textarea {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--spt-border);
+  border-radius: 12px;
+  background: var(--spt-surface-soft);
+  color: var(--spt-ink);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+
+  &::placeholder {
+    color: var(--spt-muted);
+  }
+
+  &:focus-visible {
+    border-color: var(--spt-amber);
+    background: var(--spt-surface);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-amber) 20%, transparent);
+  }
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 46px;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--spt-anchor);
+  color: #ffffff;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--spt-anchor-deep);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.site-shell-v2 .blog-post-page .blog-journey-error {
+  margin: 0;
+  color: var(--spt-danger-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* Moved-down Adventure Banner below article */
+.site-shell-v2 .blog-post-page .blog-post-adventure-section {
+  padding-block: 0 clamp(2.5rem, 5vw, 4rem);
+  background: var(--spt-ground);
+}
+
+.site-shell-v2 .blog-post-page .blog-post-adventure-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 380px);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: center;
+  padding: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.site-shell-v2 .blog-post-page .blog-post-adventure-banner .adventure-card-copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+.site-shell-v2 .blog-post-page .blog-post-adventure-banner .adventure-card-copy .card-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.site-shell-v2 .blog-post-page .blog-post-adventure-banner .adventure-card-art {
+  position: relative;
+  z-index: 2;
+  min-height: 230px;
+  border-radius: 14px;
+  background: #eef3fb;
+  overflow: hidden;
+}
+
+.site-shell-v2 .blog-post-page .blog-post-adventure-banner .adventure-card-art .blog-post-adventure-media {
+  position: absolute;
+  inset: 0;
+}
+
+.site-shell-v2 .blog-post-page .blog-post-adventure-banner .adventure-card-art .blog-post-adventure-media img {
+  object-fit: contain;
+}
+
+@media (max-width: 820px) {
+  .site-shell-v2 .blog-post-page .blog-post-adventure-banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-shell-v2 .blog-post-page .blog-post-adventure-banner .adventure-card-art {
+    min-height: 200px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .blog-post-toc-links a {
     transition: none;

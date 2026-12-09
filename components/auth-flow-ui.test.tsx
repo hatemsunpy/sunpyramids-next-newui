@@ -82,6 +82,25 @@ describe("auth flow UI contract", () => {
     expect(screen.getByText("Minimum 8 characters.").id).toBe("auth-password-hint");
   });
 
+  it("links to the localized legal documents beside the required sign-up agreement", () => {
+    const { container } = render(<AuthFlow mode="sign-up" locale="fr" />);
+    const form = within(container.querySelector("form.auth-form")!);
+    const terms = form.getByRole("link", { name: "Conditions générales" });
+    const privacy = form.getByRole("link", { name: "Confidentialité et cookies" });
+    const agreement = form.getByRole("checkbox", { name: "J'accepte les Conditions générales" });
+
+    expect(terms).toHaveAttribute("href", "/fr/terms-and-conditions");
+    expect(privacy).toHaveAttribute("href", "/fr/privacy-and-cookies");
+    for (const link of [terms, privacy]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAccessibleDescription("S’ouvre dans un nouvel onglet");
+    }
+    expect(agreement).toBeRequired();
+    expect(agreement).not.toBeChecked();
+    fireEvent.click(form.getByText("J'accepte les"));
+    expect(agreement).toBeChecked();
+  });
+
   it("toggles password visibility with accessible state, per field", () => {
     render(<AuthFlow mode="sign-up" />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;

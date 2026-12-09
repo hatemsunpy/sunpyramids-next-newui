@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AccountFlow, CartFlow, PlannerRequestFlow } from "@/components/CustomerFlows";
 import { ContactForm } from "@/components/ContactForm";
 import { CurrencyProvider } from "@/components/CurrencyProvider";
+import { generateRecaptchaToken } from "@/lib/recaptcha";
+import { RecaptchaTimeoutError } from "@/lib/recaptcha-timeout";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -12,17 +14,23 @@ vi.mock("@/lib/recaptcha", () => ({ generateRecaptchaToken: vi.fn().mockResolved
 
 const requests: { endpoint: string; method: string; body: Record<string, unknown> }[] = [];
 const countries = [{ id: 50, name: "Egypt", code: "EG", phone_code: "+20", length: 10 }];
+const nextReplies = new Map<string, (Response | Promise<Response>)[]>();
 
 beforeEach(() => {
   requests.length = 0;
+  nextReplies.clear();
   document.cookie = "sunpyramids-token=test-token; path=/";
   vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     const endpoint = new URL(String(url)).pathname.replace(/^\/api\//, "");
     const method = init?.method || "GET";
     if (method !== "GET") requests.push({ endpoint, method, body: JSON.parse(String(init?.body)) });
+    const reply = nextReplies.get(endpoint)?.shift();
+    if (reply) return reply;
     const data = endpoint === "countries" ? countries
       : endpoint === "currencies" ? [{ id: 1, title: "US Dollar", name: "USD", symbol: "$", exchange_rate: 1 }]
+      : endpoint === "cart/list" ? [{ type: "tour", id: 1, adults: 1, tour: { id: 11, title: "Fixture tour", adult_price: 100 } }]
       : endpoint === "profile/me" ? { name: "Test Guest", email: "guest@example.com", phone: "+20 1012345678" }
+      : endpoint === "bookings" && method === "GET" ? { data: [{ id: 59, title: "Fixture tour" }] }
       : endpoint.startsWith("locations") ? { data: [{ id: 1, name: "Pickup" }] }
       : endpoint === "car/rental/available/destinations" ? [{ id: 2, name: "Dropoff" }]
       : [];
@@ -32,6 +40,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
   window.sessionStorage.clear();
@@ -78,6 +87,11 @@ it("sends the full checkout phone with the existing booking fields", async () =>
   })));
 });
 
+it("shows the Laravel booking reference in the signed-in booking list", async () => {
+  render(<AccountFlow view="bookings" />);
+  expect(await screen.findByText("#59")).toBeVisible();
+});
+
 it("keeps the profile API phone unchanged when saving other details, and sends a full edited number", async () => {
   const ui = render(<AccountFlow />);
   await waitFor(() => expect(screen.getByRole("button", { name: "Country calling code: Egypt +20" })).toBeEnabled());
@@ -93,7 +107,10 @@ it("keeps the profile API phone unchanged when saving other details, and sends a
   })));
 });
 
-it("sends the selected calling code in the custom-trip phone_number field", async () => {
+it("can retry a custom-trip request after verification times out and send the full phone number", async () => {
+  vi.mocked(generateRecaptchaToken)
+    .mockRejectedValueOnce(new RecaptchaTimeoutError())
+    .mockResolvedValueOnce("retry-token");
   const ui = render(<CurrencyProvider><PlannerRequestFlow route="make-your-trip" /></CurrencyProvider>);
   await fillPhone();
   const form = ui.container.querySelector("form")!;
@@ -105,12 +122,75 @@ it("sends the selected calling code in the custom-trip phone_number field", asyn
   fireEvent.click(await screen.findByRole("menuitem", { name: "Egypt" }));
   expect(form.checkValidity()).toBe(true);
   fireEvent.submit(form);
+  expect(await screen.findByText("Verification took too long. Please try again.")).toBeVisible();
+  expect(form.querySelector('button[type="submit"]')).toBeEnabled();
+  expect(requests).toHaveLength(0);
+  expect(push).not.toHaveBeenCalled();
+
+  fireEvent.submit(form);
   await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({
-    endpoint: "custom/trips", method: "POST", body: expect.objectContaining({ phone_number: "+201012345678" }),
+    endpoint: "custom/trips", method: "POST", body: expect.objectContaining({ phone_number: "+201012345678", recaptcha_token: "retry-token" }),
   })));
 });
 
-it("sends the full rental phone and keeps the route check before adding to the cart", async () => {
+it("opens the departure calendar at arrival, disables earlier days, and clears an invalidated departure", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 8, 12));
+  const { container } = render(<PlannerRequestFlow route="make-your-trip" />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Country calling code: Egypt +20" })).toBeEnabled());
+  const start = screen.getByPlaceholderText("Start / Arrival Date");
+  const end = screen.getByPlaceholderText("End / Departure Date");
+  const calendar = () => within(screen.getByRole("dialog", { name: "Calendar picker" }));
+
+  fireEvent.click(start);
+  fireEvent.click(calendar().getByRole("button", { name: "Next" }));
+  fireEvent.click(calendar().getByRole("button", { name: "16", exact: true }));
+  fireEvent.click(end);
+  expect(calendar().getByRole("button", { name: "January 2027" })).toBeVisible();
+  expect(calendar().getByRole("button", { name: "15", exact: true })).toBeDisabled();
+  expect(calendar().getByRole("button", { name: "16", exact: true })).toBeEnabled();
+  fireEvent.click(calendar().getByRole("button", { name: "17", exact: true }));
+
+  fireEvent.click(start);
+  fireEvent.click(calendar().getByRole("button", { name: "18", exact: true }));
+  expect(end).toHaveValue("");
+  expect(new FormData(container.querySelector("form")!).get("endDate")).toBe("");
+  fireEvent.click(end);
+  expect(calendar().getByRole("button", { name: "17", exact: true })).toBeDisabled();
+  fireEvent.click(calendar().getByRole("button", { name: "18", exact: true }));
+
+  fireEvent.click(start);
+  fireEvent.click(calendar().getByRole("button", { name: "16", exact: true }));
+  expect(end).toHaveValue("Jan 18, 2027");
+});
+
+it("rejects a reversed custom-trip range before verification and submits a valid same-day range", async () => {
+  const { container } = render(<PlannerRequestFlow route="make-your-trip" />);
+  await fillPhone();
+  const form = container.querySelector("form")!;
+  fill(form, "fullName", "Test Guest");
+  fill(form, "email", "guest@example.test");
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Nationality" }), { button: 0, ctrlKey: false });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Egypt" }));
+  const start = form.querySelector<HTMLInputElement>('input[name="startDate"]')!;
+  const end = form.querySelector<HTMLInputElement>('input[name="endDate"]')!;
+  start.value = "2030-01-16";
+  end.value = "2030-01-09";
+
+  fireEvent.submit(form);
+  expect(await screen.findByText("The departure date must be on or after the arrival date.")).toBeVisible();
+  expect(generateRecaptchaToken).not.toHaveBeenCalled();
+  expect(requests).toHaveLength(0);
+
+  start.value = "2030-01-16";
+  end.value = "2030-01-16";
+  fireEvent.submit(form);
+  await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({
+    endpoint: "custom/trips", method: "POST", body: expect.objectContaining({ start_date: "2030-01-16", end_date: "2030-01-16" }),
+  })));
+});
+
+async function fillRentalForm() {
   const ui = render(<CurrencyProvider><PlannerRequestFlow route="rent-car" /></CurrencyProvider>);
   await fillPhone();
   const form = ui.container.querySelector("form")!;
@@ -123,13 +203,174 @@ it("sends the full rental phone and keeps the route check before adding to the c
   fill(form, "nationality", "Egypt");
   fireEvent.click(form.querySelector("#planner-pickup-date")!);
   fireEvent.click(screen.getByRole("button", { name: "Today" }));
+  await screen.findByText("Rental route is available.");
   expect(form.checkValidity()).toBe(true);
+  return form;
+}
+
+it("sends the full rental phone and keeps the route check before adding to the cart", async () => {
+  const form = await fillRentalForm();
   fireEvent.submit(form);
   await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({
     endpoint: "cart/rentals/append", method: "POST", body: expect.objectContaining({ phone: "+201012345678", currency_id: 1 }),
   })));
   expect(requests.findIndex((request) => request.endpoint === "car/rental/search/for/route"))
     .toBeLessThan(requests.findIndex((request) => request.endpoint === "cart/rentals/append"));
+});
+
+it("uses rental route response status and ignores a stale response after changing the route", async () => {
+  nextReplies.set("locations", [Response.json({ data: { data: [{ id: 1, name: "Pickup A" }, { id: 3, name: "Pickup B" }] } })]);
+  let finishFirstRoute!: (response: Response) => void;
+  const firstRoute = new Promise<Response>((resolve) => { finishFirstRoute = resolve; });
+  nextReplies.set("car/rental/search/for/route", [
+    firstRoute,
+    Response.json({ status: true, message: "Matching route found" }),
+    Response.json({ status: false, message: "Route not available" }),
+  ]);
+
+  const { container } = render(<PlannerRequestFlow route="rent-car" />);
+  const form = container.querySelector("form")!;
+  await waitFor(() => expect(form.querySelector('option[value="3"]')).toBeInTheDocument());
+  fill(form, "pickupLocationId", "1");
+  await waitFor(() => expect(form.querySelector('select[name="destinationId"]')).toBeEnabled());
+  fill(form, "destinationId", "2");
+  fill(form, "pickupLocationId", "3");
+  expect(form.querySelector('select[name="destinationId"]')).toHaveValue("");
+  await waitFor(() => expect(form.querySelector('select[name="destinationId"]')).toBeEnabled());
+  fill(form, "destinationId", "2");
+  expect(await screen.findByText("Matching route found")).toHaveClass("is-available");
+
+  await act(async () => { finishFirstRoute(Response.json({ status: false, message: "Old route not available" })); });
+  expect(screen.queryByText("Old route not available")).not.toBeInTheDocument();
+  expect(screen.getByText("Matching route found")).toHaveClass("is-available");
+
+  fill(form, "pickupLocationId", "1");
+  expect(screen.queryByText("Matching route found")).not.toBeInTheDocument();
+  await waitFor(() => expect(form.querySelector('select[name="destinationId"]')).toBeEnabled());
+  fill(form, "destinationId", "2");
+  expect(await screen.findByText("Route not available")).toHaveClass("is-unavailable");
+});
+
+it("retries a declined rental and sends a single append while the next attempt is pending", async () => {
+  let completeAppend!: (response: Response) => void;
+  const pendingAppend = new Promise<Response>((resolve) => { completeAppend = resolve; });
+  nextReplies.set("cart/rentals/append", [
+    Response.json({ status: false, message: "The rental could not be added" }),
+    pendingAppend,
+  ]);
+  const form = await fillRentalForm();
+  const appendRequests = () => requests.filter((request) => request.endpoint === "cart/rentals/append");
+  fireEvent.submit(form);
+  expect(await screen.findByText("The rental could not be added")).toBeVisible();
+  expect(appendRequests()).toHaveLength(1);
+  expect(push).not.toHaveBeenCalled();
+  fill(form, "pickupTime", "11:00");
+  expect(screen.queryByText("The rental could not be added")).not.toBeInTheDocument();
+
+  fireEvent.submit(form);
+  await waitFor(() => expect(appendRequests()).toHaveLength(2));
+  const requestCount = requests.length;
+  fireEvent.submit(form);
+  expect(requests).toHaveLength(requestCount);
+  await act(async () => { completeAppend(Response.json({ status: true })); });
+  await waitFor(() => expect(push).toHaveBeenCalledOnce());
+  expect(push).toHaveBeenCalledWith("/cart");
+  fireEvent.submit(form);
+  expect(requests).toHaveLength(requestCount);
+  expect(appendRequests()).toHaveLength(2);
+});
+
+it("renders the rental vehicle, route, and pickup schedule from the cart response", async () => {
+  nextReplies.set("cart/list", [Response.json({ data: [{
+    type: "rental", id: 7, car_type: "Fixture minivan", car_image: "/images/test-car.png",
+    pickup: { name: "Pickup terminal" }, destination: { name: "Dropoff hotel" },
+    pickup_date: "2030-01-16", pickup_time: "10:15", adults: 2, car_route_price: 85,
+  }] })]);
+  const { container } = render(<CartFlow />);
+  expect(await screen.findByRole("heading", { name: "Fixture minivan" })).toBeVisible();
+  const rental = within(container.querySelector(".cart-item-card")!);
+  expect(rental.getByText("Pickup terminal → Dropoff hotel")).toBeVisible();
+  expect(rental.getByText(/2030-01-16 · 10:15/)).toBeVisible();
+  expect(rental.getByRole("img", { name: "Fixture minivan" })).toHaveAttribute("src", "/images/test-car.png");
+  expect(container.querySelector(".summary-item-row .item-sub")).toHaveTextContent("Pickup terminal → Dropoff hotel · 2030-01-16 · 10:15");
+});
+
+it("dates the round-trip return from pickup and limits the time when both are on the same day", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 8, 12));
+  render(<PlannerRequestFlow route="rent-car" />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Country calling code: Egypt +20" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("radio", { name: /round trip/i }));
+  const pickup = screen.getByPlaceholderText("Pickup Date");
+  const departure = screen.getByPlaceholderText("Return Date");
+  const calendar = () => within(screen.getByRole("dialog", { name: "Calendar picker" }));
+
+  fireEvent.click(pickup);
+  fireEvent.click(calendar().getByRole("button", { name: "Next" }));
+  fireEvent.click(calendar().getByRole("button", { name: "16", exact: true }));
+  fireEvent.change(screen.getByLabelText(/pickup time/i), { target: { value: "10:00" } });
+  fireEvent.click(departure);
+  expect(calendar().getByRole("button", { name: "January 2027" })).toBeVisible();
+  expect(calendar().getByRole("button", { name: "15", exact: true })).toBeDisabled();
+  fireEvent.click(calendar().getByRole("button", { name: "16", exact: true }));
+  const returnTime = screen.getByLabelText<HTMLInputElement>(/return time/i);
+  expect(returnTime).toHaveAttribute("min", "10:00");
+  fireEvent.change(returnTime, { target: { value: "09:00" } });
+  expect(returnTime.validity.rangeUnderflow).toBe(true);
+
+  fireEvent.click(pickup);
+  fireEvent.click(calendar().getByRole("button", { name: "17", exact: true }));
+  expect(departure).toHaveValue("");
+  fireEvent.click(departure);
+  expect(calendar().getByRole("button", { name: "16", exact: true })).toBeDisabled();
+  fireEvent.click(calendar().getByRole("button", { name: "18", exact: true }));
+  expect(returnTime).not.toHaveAttribute("min");
+  expect(returnTime).toBeValid();
+});
+
+it("rejects reversed round-trip schedules before route checks and submits a valid same-day return", async () => {
+  const { container } = render(<CurrencyProvider><PlannerRequestFlow route="rent-car" /></CurrencyProvider>);
+  await fillPhone();
+  const form = container.querySelector("form")!;
+  fill(form, "fullName", "Test Guest");
+  fill(form, "email", "guest@example.test");
+  fill(form, "pickupLocationId", "1");
+  await waitFor(() => expect(form.querySelector('select[name="destinationId"]')).toBeEnabled());
+  fill(form, "destinationId", "2");
+  fill(form, "nationality", "Egypt");
+  fireEvent.click(screen.getByRole("radio", { name: /round trip/i }));
+  fill(form, "pickupTime", "10:00");
+  fill(form, "returnTime", "12:00");
+  const pickup = form.querySelector<HTMLInputElement>('input[name="pickupDate"]')!;
+  const departure = form.querySelector<HTMLInputElement>('input[name="returnDate"]')!;
+  const validationMessage = "The return must be on or after the pickup date and time.";
+  const requestCount = requests.length;
+
+  pickup.value = "2030-01-16";
+  departure.value = "2030-01-15";
+  fireEvent.submit(form);
+  expect(await screen.findByText(validationMessage)).toBeVisible();
+  expect(requests).toHaveLength(requestCount);
+
+  fill(form, "returnTime", "09:00");
+  pickup.value = "2030-01-16";
+  departure.value = "2030-01-16";
+  fireEvent.submit(form);
+  expect(await screen.findByText(validationMessage)).toBeVisible();
+  expect(requests).toHaveLength(requestCount);
+
+  fill(form, "returnTime", "12:00");
+  pickup.value = "2030-01-16";
+  departure.value = "2030-01-16";
+  fireEvent.submit(form);
+  await waitFor(() => expect(requests.slice(requestCount)).toEqual([
+    expect.objectContaining({ endpoint: "car/rental/search/for/route" }),
+    expect.objectContaining({
+      endpoint: "cart/rentals/append", method: "POST", body: expect.objectContaining({
+        oneway: false, pickup_date: "2030-01-16", pickup_time: "10:00", return_date: "2030-01-16", return_time: "12:00",
+      }),
+    }),
+  ]));
 });
 
 it("does not send a contact request when country loading fails", async () => {

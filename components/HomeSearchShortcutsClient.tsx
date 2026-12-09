@@ -142,7 +142,7 @@ export function HomeSearchShortcutsClient({ locale = "en", destinations, rootCat
       ) : null}
       {mode === "make" ? (
         <div className="home-search-fields home-search-make-fields">
-          <fieldset aria-label={copy.whenTravelling} role="radiogroup"><span className="home-search-question">{copy.whenTravelling}</span><label><input checked={makeType === "existTime"} name="makeType" onChange={() => setMakeType("existTime")} type="radio" /> {copy.exactTime}</label><label><input checked={makeType === "approximateTime"} name="makeType" onChange={() => setMakeType("approximateTime")} type="radio" /> {copy.approximateTime}</label><label><input checked={makeType === "notSureYet"} name="makeType" onChange={() => setMakeType("notSureYet")} type="radio" /> {copy.notSureYet}</label></fieldset>
+          <fieldset aria-label={copy.whenTravelling} role="radiogroup"><span className="home-search-question">{copy.whenTravelling}</span><label><input checked={makeType === "existTime"} name="makeType" value="existTime" onChange={() => setMakeType("existTime")} type="radio" /> {copy.exactTime}</label><label><input checked={makeType === "approximateTime"} name="makeType" value="approximateTime" onChange={() => setMakeType("approximateTime")} type="radio" /> {copy.approximateTime}</label><label><input checked={makeType === "notSureYet"} name="makeType" value="notSureYet" onChange={() => setMakeType("notSureYet")} type="radio" /> {copy.notSureYet}</label></fieldset>
           {makeType === "existTime" ? (
             <>
               <div className="home-search-field-col">

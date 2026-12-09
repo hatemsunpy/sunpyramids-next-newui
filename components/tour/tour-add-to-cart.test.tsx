@@ -293,7 +293,7 @@ it("renders the append outcome in the real CartFlow from the server list respons
 
   expect(await screen.findAllByText("Synthetic add-to-cart tour")).not.toHaveLength(0);
   expect(screen.getAllByText(/2030-01-01/).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/2 Adults, 1 Children, 1 Infants/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/2 Adults, 1 Child, 1 Infant/)).toHaveLength(2);
   expect(screen.getByText(/Synthetic transfer add-on/)).toBeInTheDocument();
   expect(screen.getAllByText("$325.00").length).toBeGreaterThan(0);
   expect(screen.getByText("Subtotal")).toBeInTheDocument();

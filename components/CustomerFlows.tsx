@@ -7,7 +7,7 @@ import Image from "@/components/ResponsiveImage";
 import { useSearchParams } from "next/navigation";
 import { useProgressRouter as useRouter } from "@/components/useProgressRouter";
 import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, ArrowRight, ArrowUpRight, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import type { Locale } from "@/types/api";
 import { ThemeToggle, themeLabels } from "@/components/ThemeToggle";
 import {
@@ -22,15 +22,19 @@ import {
   setCookie,
 } from "@/lib/client-api";
 import { withLocale } from "@/lib/locales";
-import { parseLocalCalendarDate } from "@/lib/local-date";
+import { formatCalendarDate, parseLocalCalendarDate } from "@/lib/local-date";
 import { generateRecaptchaToken } from "@/lib/recaptcha";
+import { RecaptchaTimeoutError, recaptchaTimeoutMessage } from "@/lib/recaptcha-timeout";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { uiCopy } from "@/lib/ui-copy";
+import { fetchCartList, notifyCartChanged } from "@/lib/cart-list";
+import { navigationCopy } from "@/lib/navigation-copy";
 import { siteContact } from "@/lib/site-contact";
 import { SearchSelectDropdown } from "@/components/SearchSelectDropdown";
 import { FlowbiteDatepicker } from "@/components/FlowbiteDatepicker";
 export { toggleWishlist } from "@/lib/wishlist";
 import { optionCost } from "@/lib/option-cost";
+import { checkoutHandoffMessage, checkoutUnconfirmedMessage } from "@/lib/payment-copy";
 import { activeOfferPercent } from "@/lib/tour-offer";
 import { couponDiscount, couponIdFrom, couponTypeFrom, couponValueFrom } from "@/lib/coupon-discount";
 import {
@@ -108,6 +112,31 @@ function cartRemoveIdentifier(item: any) {
   if (item?.type === "rental") return item?.id || null;
   if (item?.tour?.id) return item.tour.id;
   return item?.id || null;
+}
+
+function rentalCartDetails(item: {
+  pickup?: { name?: string | null } | null;
+  destination?: { name?: string | null } | null;
+  pickup_date?: string | null;
+  pickup_time?: string | null;
+}) {
+  return {
+    route: [item.pickup?.name, item.destination?.name].filter(Boolean).join(" → "),
+    schedule: [item.pickup_date?.slice(0, 10), item.pickup_time].filter(Boolean).join(" · "),
+  };
+}
+
+function cartTravelersText(
+  item: { adults?: number | string; children?: number | string; infants?: number | string },
+  copy: ReturnType<typeof uiCopy>,
+) {
+  const adults = Number(item.adults) || 1;
+  const children = Number(item.children) || 0;
+  const infants = Number(item.infants) || 0;
+  const counts = [`${adults} ${adults === 1 ? copy.adult : copy.adults}`];
+  if (children) counts.push(`${children} ${children === 1 ? copy.child : copy.children}`);
+  if (infants) counts.push(`${infants} ${infants === 1 ? copy.infant : copy.infants}`);
+  return counts.join(", ");
 }
 
 function matchingSeason(tour: any, dateString?: string) {
@@ -223,6 +252,8 @@ export function AuthTopNav({ locale = "en" }: { locale?: Locale }) {
 
 export function AuthFlow({ mode, locale = "en" }: { mode: string; locale?: Locale }) {
   const copy = uiCopy(locale);
+  const legal = navigationCopy(locale);
+  const [beforeTerms, afterTerms] = copy.agreeTerms.split("{terms}");
   const router = useRouter();
   const params = useSearchParams();
   const [state, setState] = useState<LoadState>("idle");
@@ -397,7 +428,7 @@ export function AuthFlow({ mode, locale = "en" }: { mode: string; locale?: Local
       }
     } catch (error) {
       setState("error");
-      setMessage(messageFromError(error, copy.messageError));
+      setMessage(mode === "forget-password" ? copy.messageError : messageFromError(error, copy.messageError));
     }
   }
 
@@ -555,9 +586,22 @@ export function AuthFlow({ mode, locale = "en" }: { mode: string; locale?: Local
           </div>
         ) : null}
         {mode === "sign-up" ? (
-          <label className="inline-check">
-            <input name="agreeTerms" type="checkbox" required /> {copy.agreeTerms}
-          </label>
+          <div className="inline-check auth-legal-agreement">
+            <input id="auth-agree-terms" name="agreeTerms" type="checkbox" aria-label={copy.agreeTerms.replace("{terms}", legal.terms)} required />
+            <div>
+              <div>
+                <label htmlFor="auth-agree-terms">{beforeTerms}</label>
+                <Link className="auth-inline-link" href={withLocale("/terms-and-conditions", locale)} target="_blank" rel="noopener" prefetch={false} aria-describedby="auth-legal-new-tab">
+                  {legal.terms}<ArrowUpRight className="auth-legal-new-tab-icon" aria-hidden="true" />
+                </Link>
+                {afterTerms}
+              </div>
+              <Link className="auth-inline-link" href={withLocale("/privacy-and-cookies", locale)} target="_blank" rel="noopener" prefetch={false} aria-describedby="auth-legal-new-tab">
+                {legal.privacy}<ArrowUpRight className="auth-legal-new-tab-icon" aria-hidden="true" />
+              </Link>
+              <span id="auth-legal-new-tab" className="sr-only">{copy.authLegalOpensNewTab}</span>
+            </div>
+          </div>
         ) : null}
         <button className="btn-primary auth-submit" type="submit" disabled={state === "loading"}>
           {state === "loading" ? (
@@ -625,6 +669,7 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
         if (error instanceof ApiClientError && error.status === 401) {
           setCookie("sunpyramids-token", null);
           setCookie("sunpyramids-user", null);
+          notifyCartChanged();
           setIsAuthenticated(false);
         }
         setState("error");
@@ -643,6 +688,7 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
     } finally {
       setCookie("sunpyramids-token", null);
       setCookie("sunpyramids-user", null);
+      notifyCartChanged();
       setIsAuthenticated(false);
       router.push(withLocale("/", locale));
     }
@@ -791,6 +837,7 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
               {items.map((item, index) => (
                 <article key={item.id || item.slug || index}>
                   <strong>{item.title || item.name || item.code || `Item ${index + 1}`}</strong>
+                  {view === "bookings" && Number.isSafeInteger(item.id) && item.id > 0 ? <span>#{item.id}</span> : null}
                   {item.email ? <span>{item.email}</span> : null}
                 </article>
               ))}
@@ -949,6 +996,10 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
   const [couponCode, setCouponCode] = useState("");
   const [editingItemId, setEditingItemId] = useState<string | number | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<"card" | "paypal">("card");
+  const [bookingWithoutPayment, setBookingWithoutPayment] = useState<number | null>(null);
+  const [bookingUnconfirmed, setBookingUnconfirmed] = useState(false);
+  const checkoutLockedRef = useRef(false);
+  const paymentNoticeRef = useRef<HTMLParagraphElement>(null);
   const couponRequestRef = useRef(0);
   const pendingCouponRequestRef = useRef<number | null>(null);
   // Entry signals (view_cart / begin_checkout) fire once per cart-page
@@ -965,11 +1016,14 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
     const requestSeq = ++cartLoadSeqRef.current;
     setState("loading");
     try {
-      const res = await apiGet<ApiResponse<any[]>>("cart/list", locale, tokenExists);
+      const res = await fetchCartList(locale, tokenExists);
       // Only the newest request wins: a delayed response from a previous
       // identity must not overwrite the cart, re-accept it, or emit analytics.
       if (requestSeq !== cartLoadSeqRef.current) return null;
-      const items = Array.isArray(res.data) ? res.data : [];
+      const items = Array.isArray(res.data) ? res.data : null;
+      if (!items || (res.status === false && (checkout || items.length === 0))) {
+        throw new Error(res.status === false && res.message ? res.message : copy.messageError);
+      }
       cartListAcceptedRef.current = res.status !== false;
       setCart(items);
       setState("success");
@@ -1046,15 +1100,19 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
     }
   }, [cart, checkout, selected, state]);
 
+  useEffect(() => {
+    if (bookingWithoutPayment !== null) paymentNoticeRef.current?.focus();
+  }, [bookingWithoutPayment]);
+
   async function clearCart() {
     setState("loading");
     try {
       const res = await apiDelete<ApiResponse>("cart/clear", locale);
+      if (res.status === false) throw new Error(res.message || copy.messageError);
       // Snapshot the pre-clear rows, convert with the same currency the UI
       // shows, fire once after the confirmed mutation.
-      if (res.status !== false) {
-        emitRemoveFromCart(cartAnalyticsInputs(cart), selected);
-      }
+      notifyCartChanged();
+      emitRemoveFromCart(cartAnalyticsInputs(cart), selected);
       setCart([]);
       setState("success");
       setMessage(res.message || copy.clearAll);
@@ -1078,6 +1136,7 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
       // Fire after the deletion is confirmed and before loadCart so a failing
       // refresh cannot lose the signal; the snapshot is the pre-mutation row.
       if (res.status !== false) {
+        notifyCartChanged();
         const removed = cartItemAnalyticsInput(item);
         if (removed) emitRemoveFromCart([removed], selected);
       }
@@ -1107,6 +1166,7 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
         infants: Number(form.get("infants") || item.infants || 0),
         options,
       }, locale, hasToken);
+      if (res.status !== false) notifyCartChanged();
       await loadCart(hasToken);
       setEditingItemId(null);
       setMessage(res.message || copy.saveEdits);
@@ -1141,8 +1201,7 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
   async function applyCoupon(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!getCookie("sunpyramids-token")) {
-      setState("error");
-      setMessage(copy.signIn);
+      setHasToken(false);
       return;
     }
     const code = couponCode.trim();
@@ -1172,6 +1231,7 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
 
   async function checkoutSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (checkoutLockedRef.current || !cartListAcceptedRef.current || cart.length === 0) return;
     if (!event.currentTarget.reportValidity()) return;
     if (!selected) {
       setState("error");
@@ -1180,6 +1240,7 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
     }
     setState("loading");
     setMessage("");
+    setBookingUnconfirmed(false);
     const form = new FormData(event.currentTarget);
     const fullName = String(form.get("fullName") || "");
     const [firstName, ...lastParts] = fullName.split(" ");
@@ -1200,15 +1261,19 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
     if (paymentMethod === "card") {
       body.payment_method_id = CARD_PAYMENT_METHOD_ID;
     }
-    let bookingCreated = false;
+    // Lock before sending and keep the form locked once the API confirms a booking.
+    checkoutLockedRef.current = true;
+    let acceptedBookingId: number | null = null;
+    let openingPayment = false;
 
     try {
       const res = await apiPost<ApiResponse<{ payment?: { redirect?: { location?: string } }; booking?: { id?: number } }>>("bookings", body, locale, true);
       const bookingId = res.data?.booking?.id;
-      bookingCreated = !!bookingId;
       // Emit once per accepted checkout (real booking id + body success) with
       // the chosen method, before any gateway redirect; failures stay silent.
       if (res.status !== false && typeof bookingId === "number" && Number.isSafeInteger(bookingId) && bookingId > 0) {
+        acceptedBookingId = bookingId;
+        notifyCartChanged();
         emitAddPaymentInfo(
           cartAnalyticsInputs(cart),
           selected,
@@ -1218,19 +1283,26 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
       const redirect = res.data?.payment?.redirect?.location;
       if (redirect && isAllowedPaymentRedirect(redirect)) {
         window.location.href = redirect;
+        openingPayment = true;
         return;
       }
-      if (redirect) throw new Error("Payment redirect URL was not approved.");
+      if (redirect && acceptedBookingId === null) throw new Error("Payment redirect URL was not approved.");
+      setBookingUnconfirmed(res.status !== false && acceptedBookingId === null);
       setState("success");
       setMessage(res.message || copy.checkout);
     } catch (error) {
-      if (bookingCreated) {
-        setState("error");
-        setMessage(copy.messageError);
-        return;
-      }
+      // Laravel can return 400 from the gateway after the booking transaction committed.
+      setBookingUnconfirmed(!(error instanceof ApiClientError) || error.status === 400 || error.status >= 500);
       setState("error");
       setMessage(messageFromError(error, copy.messageError));
+    } finally {
+      if (!openingPayment) {
+        if (acceptedBookingId === null) {
+          checkoutLockedRef.current = false;
+        } else {
+          setBookingWithoutPayment(acceptedBookingId);
+        }
+      }
     }
   }
 
@@ -1242,6 +1314,7 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
   const discountPercent = couponValueFrom(coupon);
   const discountAmount = couponDiscount(coupon, subtotal);
   const grandTotal = Math.max(0, subtotal - discountAmount);
+  const [beforeCouponSignIn, afterCouponSignIn] = copy.couponSignIn.split("{signIn}");
 
   const orderSummaryAside = (
     <aside className="commerce-aside">
@@ -1257,15 +1330,17 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
           <div className="summary-items-list">
             {cart.map((item, idx) => {
               const itemTotal = cartItemTotal(item);
-              const title = item.tour?.title || item.title || item.name || `${copy.cart} ${idx + 1}`;
-              const travelersText = `${item.adults || 1} ${copy.adults}${item.children ? `, ${item.children} ${copy.children}` : ""}`;
+              const isRental = item.type === "rental";
+              const rental = isRental ? rentalCartDetails(item) : null;
+              const title = isRental ? item.car_type || item.title || item.name || copy.rentCar
+                : item.tour?.title || item.title || item.name || `${copy.cart} ${idx + 1}`;
+              const travelersText = cartTravelersText(item, copy);
               return (
                 <div key={item.id || idx} className="summary-item-row">
                   <div className="item-info">
                     <span className="item-name">{title}</span>
                     <span className="item-sub">
-                      {item.start_date ? String(item.start_date).slice(0, 10) + " · " : ""}
-                      {travelersText}
+                      {[rental?.route, rental ? rental.schedule : item.start_date && String(item.start_date).slice(0, 10), travelersText].filter(Boolean).join(" · ")}
                     </span>
                   </div>
                   <div className="item-price">
@@ -1300,31 +1375,37 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
           </div>
         </div>
 
-        {cart.length > 0 ? (
+        {cart.length > 0 && bookingWithoutPayment === null ? (
           <div className="summary-coupon-area">
-            <form className="coupon-input-group" onSubmit={applyCoupon}>
-              <input
-                name="couponCode"
-                placeholder={copy.addCouponCode}
-                value={couponCode}
-                onChange={(event) => {
-                  const wasValidatingCoupon = pendingCouponRequestRef.current !== null;
-                  couponRequestRef.current += 1;
-                  pendingCouponRequestRef.current = null;
-                  if (coupon || checkoutData?.discountID) clearValidatedCoupon();
-                  if (wasValidatingCoupon) setState("success");
-                  setCouponCode(event.target.value);
-                }}
-                aria-label={copy.addCouponCode}
-              />
-              <button
-                className="btn-apply-coupon"
-                type="submit"
-                disabled={state === "loading" || !couponCode.trim()}
-              >
-                {copy.apply}
-              </button>
-            </form>
+            {hasToken ? (
+              <form className="coupon-input-group" onSubmit={applyCoupon}>
+                <input
+                  name="couponCode"
+                  placeholder={copy.addCouponCode}
+                  value={couponCode}
+                  onChange={(event) => {
+                    const wasValidatingCoupon = pendingCouponRequestRef.current !== null;
+                    couponRequestRef.current += 1;
+                    pendingCouponRequestRef.current = null;
+                    if (coupon || checkoutData?.discountID) clearValidatedCoupon();
+                    if (wasValidatingCoupon) setState("success");
+                    setCouponCode(event.target.value);
+                  }}
+                  aria-label={copy.addCouponCode}
+                />
+                <button
+                  className="btn-apply-coupon"
+                  type="submit"
+                  disabled={state === "loading" || !couponCode.trim()}
+                >
+                  {copy.apply}
+                </button>
+              </form>
+            ) : (
+              <p className="coupon-sign-in">
+                {beforeCouponSignIn}<Link href={withLocale("/auth/sign-in", locale)}>{copy.signIn}</Link>{afterCouponSignIn}
+              </p>
+            )}
             {discountAmount > 0 ? (
               <div className="applied-coupon-pill">
                 <span>✓ {copy.discount} {couponType === "fixed" ? format(discountPercent) : `${discountPercent}%`}</span>
@@ -1369,12 +1450,19 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
   );
 
   if (checkout) {
+    const emptyCheckoutCart = state === "success" && cart.length === 0;
+    const hideCheckoutFields = bookingWithoutPayment !== null || emptyCheckoutCart;
+    const bookingsLink = hasToken ? (
+      <Link className="btn-outline" href={withLocale("/profile/bookings", locale)}>{copy.myBookings}</Link>
+    ) : null;
+    const contactLink = <Link className="btn-outline" href={withLocale("/contact-us", locale)}>{copy.contact}</Link>;
+
     return (
       <div className="commerce-layout">
         <div className="commerce-main">
           <form className="checkout-form-container" onSubmit={checkoutSubmit}>
             {/* Step 1: Lead Traveler */}
-            <section className="checkout-section-card">
+            <section className="checkout-section-card" hidden={hideCheckoutFields}>
               <div className="section-header">
                 <span className="step-number">1</span>
                 <h2>{copy.billingDetails}</h2>
@@ -1408,7 +1496,7 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
             </section>
 
             {/* Step 2: Payment Method */}
-            <section className="checkout-section-card">
+            <section className="checkout-section-card" hidden={hideCheckoutFields}>
               <div className="section-header">
                 <span className="step-number">2</span>
                 <h2>{copy.paymentMethod}</h2>
@@ -1449,7 +1537,7 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
             </section>
 
             {/* Step 3: Special Requests & Notes */}
-            <section className="checkout-section-card">
+            <section className="checkout-section-card" hidden={hideCheckoutFields}>
               <div className="section-header">
                 <span className="step-number">3</span>
                 <h2>{copy.note}</h2>
@@ -1467,32 +1555,63 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
 
             {/* Submit Action Bar */}
             <div className="checkout-submit-bar">
-              <button
-                className="btn-checkout-submit"
-                type="submit"
-                disabled={state === "loading" || !selected}
-              >
-                {state === "loading" ? (
-                  <>
-                    <span className="spinner" aria-hidden="true" />
-                    <span>{copy.checkoutLoading}</span>
-                  </>
-                ) : (
-                  <span>{copy.checkoutNow} →</span>
-                )}
-              </button>
-
-              {!selected && state !== "loading" ? (
-                <div className="checkout-error-banner" role="alert">
-                  Currency options are temporarily unavailable. Checkout is paused.
+              {bookingWithoutPayment !== null ? (
+                <div className="checkout-payment-notice">
+                  <p ref={paymentNoticeRef} role="status" tabIndex={-1}>
+                    {checkoutHandoffMessage(locale, bookingWithoutPayment)}
+                  </p>
+                  <div className="checkout-notice-actions">
+                    {bookingsLink}
+                    {contactLink}
+                  </div>
                 </div>
-              ) : null}
-
-              {message && state === "error" ? (
-                <div className="checkout-error-banner" role="alert">
-                  {message}
+              ) : emptyCheckoutCart ? (
+                <div className="checkout-payment-notice">
+                  <p role="status">{copy.emptyCart}</p>
+                  <div className="checkout-notice-actions">
+                    {bookingsLink}
+                    <Link className="btn-outline" href={withLocale("/trips", locale)}>{copy.exploreTours}</Link>
+                  </div>
                 </div>
-              ) : null}
+              ) : (
+                <>
+                  {bookingUnconfirmed ? (
+                    <div className="checkout-payment-notice">
+                      <p role="status">{checkoutUnconfirmedMessage[locale]}</p>
+                      <div className="checkout-notice-actions">
+                        {bookingsLink}
+                        {contactLink}
+                      </div>
+                    </div>
+                  ) : null}
+                  <button
+                    className="btn-checkout-submit"
+                    type="submit"
+                    disabled={state === "loading" || cart.length === 0 || !selected}
+                  >
+                    {state === "loading" ? (
+                      <>
+                        <span className="spinner" aria-hidden="true" />
+                        <span>{cart.length === 0 ? copy.loadingCart : copy.checkoutLoading}</span>
+                      </>
+                    ) : (
+                      <span>{copy.checkoutNow} →</span>
+                    )}
+                  </button>
+
+                  {!selected && state !== "loading" ? (
+                    <div className="checkout-error-banner" role="alert">
+                      Currency options are temporarily unavailable. Checkout is paused.
+                    </div>
+                  ) : null}
+
+                  {message && state === "error" ? (
+                    <div className="checkout-error-banner" role="alert">
+                      {message}
+                    </div>
+                  ) : null}
+                </>
+              )}
             </div>
           </form>
         </div>
@@ -1511,14 +1630,20 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
           </div>
         ) : null}
 
-        {state !== "loading" && cart.length === 0 ? (
+        {state === "success" && cart.length === 0 ? (
           <div className="cart-empty-card">
             <div className="cart-empty-icon" aria-hidden="true">🛒</div>
-            <h2>{copy.cart}</h2>
+            <h2>{copy.emptyCartTitle}</h2>
             <p className="muted">{copy.emptyCart}</p>
             <Link className="btn-explore-tours" href={withLocale("/trips", locale)}>
               {copy.exploreTours} →
             </Link>
+          </div>
+        ) : null}
+
+        {state === "error" && cart.length === 0 ? (
+          <div className="cart-empty-card">
+            <p className="form-message error" role="alert">{message}</p>
           </div>
         ) : null}
 
@@ -1543,14 +1668,14 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
               {cart.map((item, index) => {
                 const itemTotal = cartItemTotal(item);
                 const isTour = item.type === "tour" || !!item.tour;
+                const isRental = item.type === "rental";
+                const rental = isRental ? rentalCartDetails(item) : null;
                 const itemId = item.id || item.tour?.id || index;
                 const isEditing = editingItemId === itemId;
-                const title = item.tour?.title || item.title || item.name || `${copy.cart} ${index + 1}`;
-                const imageSrc = item.tour?.image || item.image || "/images/Cairo_Egypt_Unsplash.webp";
-                const adults = Number(item.adults) || 1;
-                const children = Number(item.children) || 0;
-                const infants = Number(item.infants) || 0;
-
+                const title = isRental ? item.car_type || item.title || item.name || copy.rentCar
+                  : item.tour?.title || item.title || item.name || `${copy.cart} ${index + 1}`;
+                const imageSrc = (isRental ? item.car_image || item.image : item.tour?.image || item.image) || "/images/Cairo_Egypt_Unsplash.webp";
+                const schedule = rental ? rental.schedule : item.start_date && String(item.start_date).slice(0, 10);
                 return (
                   <article key={itemId} className="cart-item-card">
                     <div className="cart-item-main">
@@ -1579,15 +1704,14 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
                         </h2>
 
                         <div className="cart-item-meta">
-                          {item.start_date ? (
+                          {rental?.route ? <span className="meta-chip">{rental.route}</span> : null}
+                          {schedule ? (
                             <span className="meta-chip">
-                              📅 {String(item.start_date).slice(0, 10)}
+                              📅 {schedule}
                             </span>
                           ) : null}
                           <span className="meta-chip">
-                            👥 {adults} {copy.adults}
-                            {children ? `, ${children} ${copy.children}` : ""}
-                            {infants ? `, ${infants} ${copy.infants}` : ""}
+                            👥 {cartTravelersText(item, copy)}
                           </span>
                         </div>
 
@@ -1659,7 +1783,102 @@ export function CartFlow({ checkout = false, locale = "en" }: { checkout?: boole
   );
 }
 
-export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your-trip" | "rent-car"; locale?: Locale }) {
+type PlannerTiming =
+  | { type: "exact_time"; startDate?: string; endDate?: string }
+  | { type: "approx_time"; month?: string }
+  | { type: "not_sure"; days?: string };
+
+const defaultPlannerTiming: PlannerTiming = { type: "exact_time" };
+
+function plannerDateFromQuery(value: string | null, today: string) {
+  const date = value ? parseLocalCalendarDate(value) : null;
+  return value && date && formatCalendarDate(date.date) === value && value >= today ? value : undefined;
+}
+
+function plannerTimingFromQuery(params: Pick<URLSearchParams, "get">): PlannerTiming {
+  const type = params.get("type");
+
+  if (type === "notSureYet") {
+    const days = Number(params.get("days"));
+    return { type: "not_sure", days: Number.isSafeInteger(days) && days >= 1 ? String(days) : undefined };
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  if (type === "approximateTime") {
+    const month = params.get("month");
+    const validMonth = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= today.slice(0, 7);
+    return { type: "approx_time", month: validMonth ? month : undefined };
+  }
+
+  if (type === "existTime") {
+    const startDate = plannerDateFromQuery(params.get("from"), today);
+    const endDate = plannerDateFromQuery(params.get("to"), startDate ?? today);
+    return { type: "exact_time", startDate, endDate };
+  }
+
+  return defaultPlannerTiming;
+}
+
+export function MakeYourTripRequestFlow({ locale = "en" }: { locale?: Locale }) {
+  const params = useSearchParams();
+  const timing = params ? plannerTimingFromQuery(params) : defaultPlannerTiming;
+  return <PlannerRequestFlow key={JSON.stringify(timing)} route="make-your-trip" locale={locale} initialTripTiming={timing} />;
+}
+
+function PlannerExactDates({ locale, initialStartDate = "", initialEndDate = "" }: { locale: Locale; initialStartDate?: string; initialEndDate?: string }) {
+  const labels = plannerCopy(locale);
+  const today = new Date().toISOString().split("T")[0];
+  const [startDate, setStartDate] = useState(initialStartDate);
+  const [endDate, setEndDate] = useState(initialEndDate);
+
+  function changeStartDate(nextStart: string) {
+    setStartDate(nextStart);
+    if (endDate && nextStart > endDate) setEndDate("");
+  }
+
+  return (
+    <div className="planner-input-grid">
+      <div className="planner-field">
+        <label htmlFor="planner-start-date">
+          <span>{labels.startDate}<span className="required-mark">*</span></span>
+        </label>
+        <div className="input-wrap">
+          <FlowbiteDatepicker
+            locale={locale}
+            id="planner-start-date"
+            name="startDate"
+            placeholder={labels.startDate}
+            value={startDate}
+            onChange={changeStartDate}
+            minDate={today}
+            required
+          />
+        </div>
+      </div>
+      <div className="planner-field">
+        <label htmlFor="planner-end-date">
+          <span>{labels.endDate}<span className="required-mark">*</span></span>
+        </label>
+        <div className="input-wrap">
+          <FlowbiteDatepicker
+            locale={locale}
+            id="planner-end-date"
+            name="endDate"
+            placeholder={labels.endDate}
+            value={endDate}
+            onChange={setEndDate}
+            minDate={startDate || today}
+            defaultViewDate={startDate}
+            required
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = defaultPlannerTiming }: { route: "make-your-trip" | "rent-car"; locale?: Locale; initialTripTiming?: PlannerTiming }) {
   const router = useRouter();
   const { selected } = useCurrency();
   const copy = uiCopy(locale);
@@ -1668,8 +1887,11 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
   const isCar = route === "rent-car";
 
   // Interactive Form State (defaults matching baseline)
-  const [tripType, setTripType] = useState<"exact_time" | "approx_time" | "not_sure">("exact_time");
+  const [tripType, setTripType] = useState<PlannerTiming["type"]>(initialTripTiming.type);
   const [carType, setCarType] = useState<"oneWay" | "roundTrip">("oneWay");
+  const [rentalPickupDate, setRentalPickupDate] = useState("");
+  const [rentalPickupTime, setRentalPickupTime] = useState("");
+  const [rentalReturnDate, setRentalReturnDate] = useState("");
   const [adults, setAdults] = useState<number>(1);
   const [children, setChildren] = useState<number>(0);
   const [infants, setInfants] = useState<number>(0);
@@ -1682,7 +1904,9 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
   const [countryLoadState, setCountryLoadState] = useState<PhoneCountryLoadState>("loading");
   const [pickupLocationId, setPickupLocationId] = useState("");
   const [destinationId, setDestinationId] = useState("");
-  const [routeMessage, setRouteMessage] = useState("");
+  const [routeFeedback, setRouteFeedback] = useState<{ message: string; available: boolean } | null>(null);
+  const routeRequestVersion = useRef(0);
+  const rentalSubmitLocked = useRef(false);
 
   useEffect(() => {
     async function loadOptions() {
@@ -1705,41 +1929,56 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
     loadOptions();
   }, [isCar, locale]);
 
-  async function loadRentalDestinations(pickupId: string) {
-    setPickupLocationId(pickupId);
-    setRouteMessage("");
-    if (!pickupId) {
-      setDestinations([]);
-      setDestinationId("");
-      return;
+  function clearRentalError() {
+    if (isCar && state === "error") {
+      setState("idle");
+      setMessage("");
     }
+  }
+
+  async function loadRentalDestinations(pickupId: string) {
+    const version = ++routeRequestVersion.current;
+    setPickupLocationId(pickupId);
+    setDestinationId("");
+    setDestinations([]);
+    setRouteFeedback(null);
+    clearRentalError();
+    if (!pickupId) return;
     try {
       const res = await apiPost<ApiResponse<any[]>>("car/rental/available/destinations", {
         pickup_location_id: Number(pickupId),
       }, locale);
-      setDestinations(Array.isArray(res.data) ? res.data : []);
+      if (version === routeRequestVersion.current) setDestinations(Array.isArray(res.data) ? res.data : []);
     } catch {
-      setDestinations([]);
+      if (version === routeRequestVersion.current) setDestinations([]);
     }
   }
 
   async function loadRentalRoute(destId: string) {
+    const version = ++routeRequestVersion.current;
     setDestinationId(destId);
-    setRouteMessage("");
+    setRouteFeedback(null);
+    clearRentalError();
     if (!pickupLocationId || !destId) return;
     try {
       const res = await apiPost<ApiResponse>("car/rental/search/for/route", {
         pickup_location_id: Number(pickupLocationId),
         destination_id: Number(destId),
       }, locale);
-      setRouteMessage(res.message || "Rental route is available.");
+      if (version === routeRequestVersion.current) {
+        const available = res.status !== false;
+        setRouteFeedback({ available, message: res.message || (available ? "Rental route is available." : copy.messageError) });
+      }
     } catch (error) {
-      setRouteMessage(messageFromError(error, copy.messageError));
+      if (version === routeRequestVersion.current) {
+        setRouteFeedback({ available: false, message: messageFromError(error, copy.messageError) });
+      }
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isCar && rentalSubmitLocked.current) return;
     if (!event.currentTarget.reportValidity()) return;
     if (countryLoadState !== "ready") {
       setState("error");
@@ -1749,29 +1988,37 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
     setState("loading");
     setMessage("");
     const form = new FormData(event.currentTarget);
+    if (isCar) rentalSubmitLocked.current = true;
 
     try {
       if (isCar) {
         if (!selected) {
           throw new Error(labels.rentalCurrencyUnavailable);
         }
+        const pickupDate = String(form.get("pickupDate") || "");
+        const pickupTime = String(form.get("pickupTime") || "");
         const returnDate = String(form.get("returnDate") || "");
         const returnTime = String(form.get("returnTime") || "");
-        if (form.get("type") === "roundTrip" && (!returnDate || !returnTime)) {
-          throw new Error(labels.returnRequired);
+        const roundTrip = form.get("type") === "roundTrip";
+        if (roundTrip) {
+          if (!returnDate || !returnTime) throw new Error(labels.returnRequired);
+          if (returnDate < pickupDate || (returnDate === pickupDate && returnTime < pickupTime)) {
+            throw new Error(labels.returnBeforePickup);
+          }
         }
         const pickupId = String(form.get("pickupLocationId") || "");
         const dropId = String(form.get("destinationId") || "");
-        await apiPost<ApiResponse>("car/rental/search/for/route", {
+        const routeResult = await apiPost<ApiResponse>("car/rental/search/for/route", {
           pickup_location_id: Number(pickupId),
           destination_id: Number(dropId),
         }, locale);
+        if (routeResult.status === false) throw new Error(routeResult.message || copy.messageError);
         const body: Record<string, unknown> = {
           pickup_location_id: pickupId,
           destination_id: dropId,
-          pickup_date: String(form.get("pickupDate") || ""),
-          pickup_time: String(form.get("pickupTime") || ""),
-          oneway: form.get("type") !== "roundTrip",
+          pickup_date: pickupDate,
+          pickup_time: pickupTime,
+          oneway: !roundTrip,
           adults: Number(form.get("adults") || 1),
           children: Number(form.get("children") || 0),
           name: String(form.get("fullName") || ""),
@@ -1786,19 +2033,18 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
           body.return_time = returnTime;
         }
         const res = await apiPost<ApiResponse>("cart/rentals/append", body, locale, !!getCookie("sunpyramids-token"));
+        if (res.status === false) throw new Error(res.message || copy.messageError);
+        notifyCartChanged();
         // A rental quote has no confirmed price at request time, so the item
         // carries no monetary fields. `selected` is non-null here by contract:
         // the branch above throws before reaching this when currency is down.
-        if (res.status !== false) {
-          emitAddToCart([{ itemId: "car-rental", itemName: "Car rental", itemCategory: "rental" }], selected);
-        }
+        emitAddToCart([{ itemId: "car-rental", itemName: "Car rental", itemCategory: "rental" }], selected);
         setState("success");
         setMessage(res.message || "Rental added to cart.");
         router.push(withLocale("/cart", locale));
         return;
       }
 
-      const token = await generateRecaptchaToken("submit");
       const submittedTripType = String(form.get("type") || "exact_time");
       const fullName = String(form.get("fullName") || "").trim();
       const [firstName = "", ...lastNameParts] = fullName.split(/\s+/).filter(Boolean);
@@ -1819,12 +2065,14 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
         flight_offer: form.get("flightOffer") === "on",
         additional_notes: String(form.get("note") || ""),
       };
-      if (token) body.recaptcha_token = token;
       if (submittedTripType === "exact_time") {
         const startDate = String(form.get("startDate") || "");
         const endDate = String(form.get("endDate") || "");
         if (!startDate || !endDate) {
           throw new Error("Start and end dates are required for exact time trips.");
+        }
+        if (endDate < startDate) {
+          throw new Error(labels.endDateBeforeStart);
         }
         body.start_date = startDate;
         body.end_date = endDate;
@@ -1846,22 +2094,23 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
         }
         body.days = days;
       }
+      const token = await generateRecaptchaToken("submit");
+      if (token) body.recaptcha_token = token;
       const res = await apiPost<ApiResponse>("custom/trips", body, locale, !!getCookie("sunpyramids-token"));
-      // Body status:false must not count as a conversion signal.
-      if (res.status !== false) {
-        emitGenerateLead("custom_trip");
-      }
+      if (res.status === false) throw new Error(res.message || copy.messageError);
+      emitGenerateLead("custom_trip");
       saveSensitiveHandoff(SENSITIVE_HANDOFF_KEYS.thankfulName, { text: boundedHandoffText(fullName) });
       setState("success");
       router.push(withLocale("/thankful", locale));
     } catch (error) {
+      if (isCar) rentalSubmitLocked.current = false;
       setState("error");
-      setMessage(messageFromError(error, copy.messageError));
+      setMessage(error instanceof RecaptchaTimeoutError ? recaptchaTimeoutMessage[locale] : messageFromError(error, copy.messageError));
     }
   }
 
   return (
-    <form className="planner-form-card" onSubmit={submit} aria-busy={state === "loading"}>
+    <form className="planner-form-card" onSubmit={submit} onChange={isCar ? clearRentalError : undefined} aria-busy={state === "loading"}>
       <div className="planner-card-header">
         <h2>{isCar ? labels.rentalHeading : labels.planHeading}</h2>
         <p>
@@ -1887,7 +2136,10 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                   name="type"
                   value="oneWay"
                   checked={carType === "oneWay"}
-                  onChange={() => setCarType("oneWay")}
+                  onChange={() => {
+                    setCarType("oneWay");
+                    setRentalReturnDate("");
+                  }}
                 />
                 <span className="option-title">{copy.oneWay || "One Way"}</span>
                 <span className="option-caption">{labels.singleTransfer}</span>
@@ -1958,9 +2210,9 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                     onChange={(val) => loadRentalRoute(val)}
                   />
                 </div>
-                {routeMessage && (
-                  <p className={`route-feedback ${routeMessage.includes("available") ? "is-available" : "is-unavailable"}`}>
-                    {routeMessage}
+                {routeFeedback && (
+                  <p className={`route-feedback ${routeFeedback.available ? "is-available" : "is-unavailable"}`} role="status">
+                    {routeFeedback.message}
                   </p>
                 )}
               </div>
@@ -1977,6 +2229,12 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                     id="planner-pickup-date"
                     name="pickupDate"
                     placeholder={labels.pickupDate}
+                    value={rentalPickupDate}
+                    onChange={(date) => {
+                      setRentalPickupDate(date);
+                      if (rentalReturnDate && date > rentalReturnDate) setRentalReturnDate("");
+                      clearRentalError();
+                    }}
                     minDate={new Date().toISOString().split("T")[0]}
                     required
                   />
@@ -1992,6 +2250,8 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                     id="planner-pickup-time"
                     name="pickupTime"
                     type="time"
+                    value={rentalPickupTime}
+                    onChange={(event) => setRentalPickupTime(event.target.value)}
                     required
                     onClick={(e) => {
                       try {
@@ -2015,7 +2275,13 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                       id="planner-return-date"
                       name="returnDate"
                       placeholder={labels.returnDate}
-                      minDate={new Date().toISOString().split("T")[0]}
+                      value={rentalReturnDate}
+                      onChange={(date) => {
+                        setRentalReturnDate(date);
+                        clearRentalError();
+                      }}
+                      minDate={rentalPickupDate || new Date().toISOString().split("T")[0]}
+                      defaultViewDate={rentalPickupDate}
                       required
                     />
                   </div>
@@ -2030,6 +2296,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                       id="planner-return-time"
                       name="returnTime"
                       type="time"
+                      min={rentalReturnDate && rentalReturnDate === rentalPickupDate ? rentalPickupTime || undefined : undefined}
                       required
                       onClick={(e) => {
                         try {
@@ -2083,39 +2350,11 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
             </div>
 
             {tripType === "exact_time" && (
-              <div className="planner-input-grid">
-                <div className="planner-field">
-                  <label htmlFor="planner-start-date">
-                    <span>{labels.startDate}<span className="required-mark">*</span></span>
-                  </label>
-                  <div className="input-wrap">
-                    <FlowbiteDatepicker
-                      locale={locale}
-                      id="planner-start-date"
-                      name="startDate"
-                      placeholder={labels.startDate}
-                      minDate={new Date().toISOString().split("T")[0]}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="planner-field">
-                  <label htmlFor="planner-end-date">
-                    <span>{labels.endDate}<span className="required-mark">*</span></span>
-                  </label>
-                  <div className="input-wrap">
-                    <FlowbiteDatepicker
-                      locale={locale}
-                      id="planner-end-date"
-                      name="endDate"
-                      placeholder={labels.endDate}
-                      minDate={new Date().toISOString().split("T")[0]}
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
+              <PlannerExactDates
+                locale={locale}
+                initialStartDate={initialTripTiming.type === "exact_time" ? initialTripTiming.startDate : undefined}
+                initialEndDate={initialTripTiming.type === "exact_time" ? initialTripTiming.endDate : undefined}
+              />
             )}
 
             {tripType === "approx_time" && (
@@ -2130,6 +2369,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                       id="planner-month"
                       name="month"
                       placeholder={labels.selectMonth}
+                      defaultValue={initialTripTiming.type === "approx_time" ? initialTripTiming.month : undefined}
                       minDate={new Date().toISOString().split("T")[0]}
                       required
                       selectionMode="month"
@@ -2167,6 +2407,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
                       name="days"
                       type="number"
                       min={1}
+                      defaultValue={initialTripTiming.type === "not_sure" ? initialTripTiming.days : undefined}
                       placeholder="e.g. 7, 10, or 14"
                       required
                     />
@@ -2411,7 +2652,7 @@ export function PlannerRequestFlow({ route, locale = "en" }: { route: "make-your
         <button
           className="btn-submit-planner"
           type="submit"
-          disabled={state === "loading" || countryLoadState !== "ready"}
+          disabled={state === "loading" || (isCar && state === "success") || countryLoadState !== "ready"}
         >
           {state === "loading" ? (
             <span>{labels.working}</span>

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ContactForm } from "@/components/ContactForm";
+import { HomeNeedHelpForm } from "@/components/HomeNeedHelpForm";
 import { apiGet, apiPost } from "@/lib/client-api";
+import { generateRecaptchaToken } from "@/lib/recaptcha";
+import { RecaptchaTimeoutError } from "@/lib/recaptcha-timeout";
 
 const push = vi.fn();
 
@@ -74,4 +77,50 @@ it.each([undefined, "2030-01-01"])("matches the published Nuxt inquiry contract 
   expect(JSON.parse(stored!)).toEqual({ value: { text: "Test Guest" }, expiresAt: expect.any(Number) });
   // The visitor's name travels through tab-scoped session state, never a URL.
   expect(push).toHaveBeenCalledWith("/thankful");
+});
+
+it.each([
+  { title: "Contact Us", submitLabel: undefined, buttonName: "Send a Message" },
+  { title: "Event inquiry", submitLabel: "Inquire About Event", buttonName: "Inquire About Event" },
+])("$title can retry with its original entries after verification times out", async ({ submitLabel, buttonName }) => {
+  vi.mocked(generateRecaptchaToken)
+    .mockRejectedValueOnce(new RecaptchaTimeoutError())
+    .mockResolvedValueOnce("retry-token");
+  render(<ContactForm submitLabel={submitLabel} />);
+  const button = await screen.findByRole("button", { name: buttonName });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.change(screen.getByPlaceholderText("Full Name"), { target: { value: "Test Guest" } });
+  fireEvent.change(screen.getByPlaceholderText("Email"), { target: { value: "guest@example.com" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Phone number without country code" }), { target: { value: "1012345678" } });
+  fireEvent.change(screen.getByPlaceholderText("Country / Region"), { target: { value: "Egypt" } });
+  const message = screen.getByPlaceholderText("Write Us....");
+  fireEvent.change(message, { target: { value: "Please send me more details." } });
+
+  fireEvent.click(button);
+  expect(await screen.findByText("Verification took too long. Please try again.")).toBeVisible();
+  expect(button).toBeEnabled();
+  expect(message).toHaveValue("Please send me more details.");
+  expect(apiPost).not.toHaveBeenCalled();
+  expect(push).not.toHaveBeenCalled();
+
+  fireEvent.click(button);
+  await waitFor(() => expect(apiPost).toHaveBeenCalledExactlyOnceWith("contact-requests", expect.objectContaining({
+    message: "Please send me more details.", recaptcha_token: "retry-token",
+  }), "en"));
+});
+
+it("restores the shared help form after verification times out", async () => {
+  vi.mocked(generateRecaptchaToken).mockRejectedValueOnce(new RecaptchaTimeoutError());
+  const { container } = render(<HomeNeedHelpForm />);
+  const button = container.querySelector('button[type="submit"]')!;
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.change(container.querySelector('[name="name"]')!, { target: { value: "Test Guest" } });
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Nationality" }), { button: 0, ctrlKey: false });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Egypt" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Phone number without country code" }), { target: { value: "1012345678" } });
+
+  fireEvent.click(button);
+  expect(await screen.findByText("Verification took too long. Please try again.")).toBeVisible();
+  expect(button).toBeEnabled();
+  expect(apiPost).not.toHaveBeenCalled();
 });

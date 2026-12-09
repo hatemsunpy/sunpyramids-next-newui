@@ -119,7 +119,7 @@ describe("Header Smart Voice — reported structured search defect", () => {
         boundary.recorder!.emitResult({ transcript: "5 day Nile cruise", isFinal: true });
         boundary.recorder!.emitEnd();
       });
-      expect(fetch).not.toHaveBeenCalled();
+      expect(vi.mocked(fetch).mock.calls.filter(([url]) => url === "/api/voice/resolve")).toHaveLength(0);
       await act(async () => { await vi.advanceTimersByTimeAsync(200); });
       await act(async () => {
         boundary.recorder!.emitStart();
@@ -127,8 +127,9 @@ describe("Header Smart Voice — reported structured search defect", () => {
         boundary.recorder!.emitEnd();
         await vi.advanceTimersByTimeAsync(1000);
       });
-      expect(vi.mocked(fetch).mock.calls.filter(([url]) => url === "/api/voice/resolve")).toHaveLength(1);
-      expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string)).toEqual({
+      const resolverCalls = vi.mocked(fetch).mock.calls.filter(([url]) => url === "/api/voice/resolve");
+      expect(resolverCalls).toHaveLength(1);
+      expect(JSON.parse(resolverCalls[0][1]!.body as string)).toEqual({
         transcript: "5 day Nile cruise to Aswan", locale: "en",
       });
       expect(lastFilters()).toEqual({ days: "5", destination: "aswan", main: "nile-cruises" });
@@ -267,7 +268,7 @@ describe("Header Smart Voice — reported structured search defect", () => {
     expect(boundary.push).not.toHaveBeenCalled();
     expect(api.applicationRequests).toHaveLength(0);
     expect(api.upstreamRequests).toHaveLength(0);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => !String(url).endsWith("/cart/list"))).toHaveLength(0);
     expect(boundary.recorder!.lastSession()!.lang).toBe(language);
   });
 

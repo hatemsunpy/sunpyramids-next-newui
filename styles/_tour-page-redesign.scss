@@ -1227,9 +1227,18 @@
 }
 
 .tour-page-redesign .tour-price-current {
+  display: block;
   color: var(--spt-link);
   font-size: clamp(2.2rem, 3.4vw, 2.9rem);
   font-weight: 700;
+}
+
+.tour-page-redesign .tour-price-per-adult {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--tour-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
 }
 
 .tour-page-redesign .tour-booking-share {
@@ -1695,6 +1704,18 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
+}
+
+.tour-page-redesign .tour-season-row.is-on-request {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+}
+
+.tour-page-redesign .tour-season-row.is-on-request strong {
+  justify-self: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tour-page-redesign .tour-social-gallery {
@@ -2236,6 +2257,23 @@
 
   .tour-page-redesign .tour-hero-conversion {
     display: none;
+  }
+
+  .tour-page-redesign .tour-hero-conversion.show-price-on-mobile {
+    display: block;
+  }
+
+  .tour-page-redesign .tour-hero-conversion .tour-hero-booking-trigger {
+    display: none;
+  }
+
+  .tour-page-redesign .tour-hero-price-label {
+    color: var(--tour-muted);
+  }
+
+  .tour-page-redesign .tour-hero-price-amount {
+    color: var(--spt-link);
+    text-shadow: none;
   }
 
   .tour-page-redesign .tour-hero-booking-trigger {

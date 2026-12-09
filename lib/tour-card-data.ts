@@ -5,7 +5,7 @@ import type { Tour } from "@/types/api";
  *
  * Keeps only the raw API fields read by `components/TourCard.tsx`
  * (image fallback chain, place/category fallbacks, raw price/offer/expiry,
- * duration, wishlist flag). No truncation, no price/offer precomputation,
+ * inquiry flag, duration, wishlist flag). No truncation, no price/offer precomputation,
  * no fetch/query change. The Laravel API remains the source of truth;
  * this only narrows what the server serializes to the client island.
  */
@@ -27,6 +27,7 @@ export function toTourCardData(tour: Tour): Tour {
     price: tour.price,
     start_from: tour.start_from,
     adult_price: tour.adult_price,
+    is_inquiry: tour.is_inquiry,
     offer: tour.offer,
     offer_end_date: tour.offer_end_date,
     duration: tour.duration,

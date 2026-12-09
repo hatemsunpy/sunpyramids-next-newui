@@ -11,6 +11,7 @@ import { useCurrency } from "@/components/CurrencyProvider";
 import { TourBookingAddOns } from "@/components/tour/TourAddOns";
 import { useTourActions } from "@/components/tour/TourActions";
 import { apiPost } from "@/lib/client-api";
+import { notifyCartChanged } from "@/lib/cart-list";
 import { emitAddToCart } from "@/lib/analytics/datalayer";
 import { FlowbiteDatepicker } from "@/components/FlowbiteDatepicker";
 import { parseLocalCalendarDate } from "@/lib/local-date";
@@ -87,6 +88,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
   const offer = offerIsActive ? Number(tour?.offer || 0) : 0;
   const baseTotal = price * adults + childRate * children + infantRate * infants;
   const passengerTotal = offer ? baseTotal - baseTotal * (offer / 100) : baseTotal;
+  const pricePerAdult = offer ? adultRate - adultRate * (offer / 100) : adultRate;
   const optionsTotal = (tour?.options ?? [])
     .filter((option) => option?.id != null && selectedOptions.includes(Number(option.id)))
     .reduce((sum, option) => sum + optionCost(option, adults, children), 0);
@@ -122,6 +124,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
       // selected API currency the UI formats with; body status:false and
       // failed requests never emit.
       if (res.status !== false) {
+        notifyCartChanged();
         emitAddToCart([
           {
             itemId: tour.id,
@@ -169,6 +172,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
                     <span className="tour-booking-label">{copy.currentPrice}</span>
                     <strong className="tour-price-current">{format(passengerTotal)}</strong>
                     {offer ? <span className="tour-price-original">{format(baseTotal)}</span> : null}
+                    <span className="tour-price-per-adult">{copy.pricePerAdult.replace("{price}", format(pricePerAdult))}</span>
                   </div>
                   <button type="button" className="tour-booking-share" onClick={shareTour}>
                     <Share2 size={16} strokeWidth={2} aria-hidden="true" />
@@ -189,6 +193,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
                       onChange={(val) => setDate(val)}
                       isDateAvailable={(day) => isTourDateAvailable(tour, day)}
                       minDate={new Date().toISOString().split("T")[0]}
+                      viewportPopover
                       required
                     />
                   </div>

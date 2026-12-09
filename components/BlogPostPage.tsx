@@ -2,6 +2,7 @@ import "@/styles/blog-post.scss";
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
 import { BlogCard } from "@/components/BlogCard";
+import { BlogJourneyForm } from "@/components/BlogJourneyForm";
 import { BlogTableOfContents, type BlogHeading } from "@/components/BlogTableOfContents";
 import { DeferredBlogAdventureMedia } from "@/components/DeferredBlogAdventureMedia";
 import { HomeNeedHelpForm } from "@/components/HomeNeedHelpForm";
@@ -67,21 +68,25 @@ function formatDate(dateValue: string | null | undefined, locale: Locale) {
 function AdventureCard({ locale }: { locale: Locale }) {
   const copy = blogPostCopy(locale);
   return (
-    <aside className="editorial-adventure-card">
-      <div className="card-eyebrow">{copy.plan || "Egypt Adventures"}</div>
-      <h3 className="card-title">Experience Egypt Beyond the Pages</h3>
-      <p className="card-text">
-        Private, tailored itineraries guided by licensed Egyptologists since 1970.
-      </p>
-      <div className="card-actions">
-        <Link className="btn-primary" href={withLocale("/make-your-trip", locale)}>
-          {copy.make || "Design Your Trip"}
-        </Link>
-        <Link className="btn-outline" href={withLocale("/trips", locale)}>
-          {copy.explore || "Explore All Tours"}
-        </Link>
+    <aside className="editorial-adventure-card blog-post-adventure-banner">
+      <div className="adventure-card-copy">
+        <div className="card-eyebrow">{copy.plan || "Egypt Adventures"}</div>
+        <h3 className="card-title">Experience Egypt Beyond the Pages</h3>
+        <p className="card-text">
+          Private, tailored itineraries guided by licensed Egyptologists since 1970.
+        </p>
+        <div className="card-actions">
+          <Link className="btn-primary" href={withLocale("/make-your-trip", locale)}>
+            {copy.make || "Design Your Trip"}
+          </Link>
+          <Link className="btn-outline" href={withLocale("/trips", locale)}>
+            {copy.explore || "Explore All Tours"}
+          </Link>
+        </div>
       </div>
-      <DeferredBlogAdventureMedia />
+      <div className="adventure-card-art">
+        <DeferredBlogAdventureMedia />
+      </div>
     </aside>
   );
 }
@@ -162,10 +167,12 @@ function BlogPostHeader({
 function BlogPostArticle({
   html,
   headings,
+  destinations = [],
   locale,
 }: {
   html: string;
   headings: BlogHeading[];
+  destinations?: ApiPage[];
   locale: Locale;
 }) {
   const copy = blogPostCopy(locale);
@@ -193,7 +200,7 @@ function BlogPostArticle({
               </aside>
             )}
 
-            <AdventureCard locale={locale} />
+            <BlogJourneyForm locale={locale} destinations={destinations} />
           </div>
         </div>
       </div>
@@ -282,11 +289,13 @@ export function BlogPostPage({
   blog,
   faqs,
   relatedBlogs,
+  destinations = [],
   locale = "en",
 }: {
   blog: ApiPage;
   faqs: ApiPage[];
   relatedBlogs: ApiPage[];
+  destinations?: ApiPage[];
   locale?: Locale;
 }) {
   const title = blog.title || blog.name || "Egypt Travel Guide";
@@ -297,7 +306,12 @@ export function BlogPostPage({
   return (
     <main className="blog-post-page">
       <BlogPostHeader blog={blog} title={title} image={image} date={date} locale={locale} />
-      <BlogPostArticle html={html} headings={headings} locale={locale} />
+      <BlogPostArticle html={html} headings={headings} destinations={destinations} locale={locale} />
+      <section className="blog-post-adventure-section">
+        <div className="editorial-container">
+          <AdventureCard locale={locale} />
+        </div>
+      </section>
       <RelatedTours blog={blog} locale={locale} />
       <BlogPostFaqs faqs={faqs} locale={locale} />
       <RelatedBlogs blogs={relatedBlogs} locale={locale} />

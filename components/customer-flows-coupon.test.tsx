@@ -108,6 +108,42 @@ async function applyCode(code: string) {
   fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 }
 
+it("prompts guests to sign in before entering a coupon", async () => {
+  deleteCookie("sunpyramids-token");
+  const ui = renderCart();
+  await cartLoaded(ui.container);
+
+  expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/auth/sign-in");
+  expect(ui.container.querySelector(".summary-coupon-area")).toHaveTextContent("Log in to apply a coupon.");
+  expect(screen.queryByLabelText("Add Coupon code..")).not.toBeInTheDocument();
+  expect(apiCalls.some(({ endpoint }) => endpoint.startsWith("coupons/"))).toBe(false);
+});
+
+it("uses singular traveler labels on the cart item and in the summary", async () => {
+  cart([{ ...cartData[0], adults: 1, children: 1, infants: 1 }]);
+  const ui = renderCart();
+  await cartLoaded(ui.container);
+
+  expect(screen.getAllByText(/1 Adult, 1 Child, 1 Infant/)).toHaveLength(2);
+});
+
+it("gives a confirmed empty cart its own heading", async () => {
+  cart([]);
+  renderCart();
+
+  expect(await screen.findByRole("heading", { name: "Your cart is empty" })).toBeVisible();
+  expect(screen.getByRole("link", { name: /explore tours/i })).toHaveAttribute("href", "/trips");
+});
+
+it("shows the cart-list error when the API does not confirm an empty cart", async () => {
+  const list = deferEndpoint("cart/list");
+  renderCart();
+  await list.respond({ status: false, message: "The cart could not be loaded", data: [] });
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("The cart could not be loaded");
+  expect(screen.queryByRole("heading", { name: "Your cart is empty" })).not.toBeInTheDocument();
+});
+
 it.each([
   { code: "SUMMER10", id: 55, value: 7, type: "percentage", label: "Discount (7%)", amount: "-$14.00", total: "$186.00", pill: "✓ Discount 7%" },
   { code: "FIXED25", id: 56, value: 25, type: "fixed", label: "Discount", amount: "-$25.00", total: "$175.00", pill: "✓ Discount $25.00" },
@@ -165,13 +201,13 @@ it("rejects a malformed validate response that passes without usable coupon data
 });
 
 it("requires the auth token before asking the API to validate a coupon", async () => {
-  deleteCookie("sunpyramids-token");
   const ui = renderCart();
   await cartLoaded(ui.container);
 
-  applyCode("SUMMER10");
+  deleteCookie("sunpyramids-token");
+  await applyCode("SUMMER10");
 
-  expect(await screen.findByText("Log in")).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Log in" })).toHaveAttribute("href", "/auth/sign-in");
   expect(apiCalls.filter((call) => call.endpoint.startsWith("coupons/"))).toHaveLength(0);
 });
 

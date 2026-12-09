@@ -6,6 +6,7 @@ import { PhoneCountryInput, phoneCountryCopy, type PhoneCountry, type PhoneCount
 import { SearchSelectDropdown } from "@/components/SearchSelectDropdown";
 import { apiGet, apiPost } from "@/lib/client-api";
 import { generateRecaptchaToken } from "@/lib/recaptcha";
+import { RecaptchaTimeoutError, recaptchaTimeoutMessage } from "@/lib/recaptcha-timeout";
 import { withLocale } from "@/lib/locales";
 import { parseLocalCalendarDate } from "@/lib/local-date";
 import { uiCopy } from "@/lib/ui-copy";
@@ -37,7 +38,7 @@ export function ContactForm({
   const router = useRouter();
   const copy = uiCopy(locale);
   const formId = useId();
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error" | "verification-timeout">("idle");
   const isTourInquiry = tourId != null;
   const [countries, setCountries] = useState<PhoneCountry[]>([]);
   const [countryLoadState, setCountryLoadState] = useState<PhoneCountryLoadState>("loading");
@@ -70,8 +71,6 @@ export function ContactForm({
     }
     setStatus("loading");
     const form = new FormData(formElement);
-    // The published Nuxt inquiry form sends a nullable token; other forms retain reCAPTCHA.
-    const token = isTourInquiry ? null : await generateRecaptchaToken("submit");
     const name = String(form.get("name") || "");
     const requestedDate = isTourInquiry ? parseLocalCalendarDate(tourDate) : null;
     const inquirySubject = `contact us from Tour (${tourTitle || `Tour #${tourId}`}) ${requestedDate ? `to check availability in (${requestedDate.day}/${requestedDate.monthIndex + 1}/${requestedDate.year})` : ""}`;
@@ -84,24 +83,23 @@ export function ContactForm({
       message: String(form.get("message") || ""),
       type: isTourInquiry ? "inquiry_contact" : "form_contact",
     };
-    if (isTourInquiry || token) payload.recaptcha_token = token;
-
     try {
+      // The published Nuxt inquiry form sends a nullable token; other forms retain reCAPTCHA.
+      const token = isTourInquiry ? null : await generateRecaptchaToken("submit");
+      if (isTourInquiry || token) payload.recaptcha_token = token;
       const res = isTourInquiry
         ? await apiPost<LeadApiResponse>("contact-requests", payload, locale, true)
         : await apiPost<LeadApiResponse>("contact-requests", payload, locale);
-      // Body status:false must not count as a conversion signal.
-      if (res.status !== false) {
-        emitGenerateLead(isTourInquiry ? "tour_inquiry" : "contact");
-      }
+      if (res.status === false) throw new Error(copy.messageError);
+      emitGenerateLead(isTourInquiry ? "tour_inquiry" : "contact");
       setStatus("success");
       formElement.reset();
       // The thank-you greeting moves to short-lived tab-scoped session state;
       // the visitor's name no longer travels in the destination URL.
       saveSensitiveHandoff(SENSITIVE_HANDOFF_KEYS.thankfulName, { text: boundedHandoffText(name) });
       router.push(withLocale("/thankful", locale));
-    } catch {
-      setStatus("error");
+    } catch (error) {
+      setStatus(error instanceof RecaptchaTimeoutError ? "verification-timeout" : "error");
     }
   }
 
@@ -184,7 +182,9 @@ export function ContactForm({
       </button>
       <div aria-live="polite">
         {status === "success" ? <p style={{ color: "var(--primary)" }}>{copy.messageSuccess}</p> : null}
-        {status === "error" ? <p style={{ color: "#dc2626" }}>{copy.messageError}</p> : null}
+        {status === "error" || status === "verification-timeout" ? (
+          <p style={{ color: "#dc2626" }}>{status === "verification-timeout" ? recaptchaTimeoutMessage[locale] : copy.messageError}</p>
+        ) : null}
       </div>
     </form>
   );

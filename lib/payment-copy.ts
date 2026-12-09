@@ -71,3 +71,27 @@ const copies = {
 export function paymentCopy(locale: Locale) {
   return copies[locale];
 }
+
+const checkoutHandoffMessages: Record<Locale, string> = {
+  en: "Booking #{id} was created. We couldn't open the payment page. Contact us with this booking number for help completing payment.",
+  fr: "La réservation nº {id} a été créée. La page de paiement n’a pas pu s’ouvrir. Contactez-nous avec ce numéro pour obtenir de l’aide pour votre paiement.",
+  de: "Buchung Nr. {id} wurde erstellt. Die Zahlungsseite konnte nicht geöffnet werden. Kontaktieren Sie uns mit dieser Buchungsnummer, wenn Sie Hilfe beim Bezahlen benötigen.",
+  it: "La prenotazione n. {id} è stata creata. Non è stato possibile aprire la pagina di pagamento. Contattaci con questo numero di prenotazione per ricevere assistenza con il pagamento.",
+  pt: "A reserva nº {id} foi criada. Não foi possível abrir a página de pagamento. Entre em contato conosco e informe esse número para receber ajuda com o pagamento.",
+  es: "Se ha creado la reserva n.º {id}. No se pudo abrir la página de pago. Contáctanos con este número de reserva para obtener ayuda con el pago.",
+  zh: "预订 #{id} 已创建。无法打开支付页面。请提供此预订编号联系我们，获取付款帮助。",
+};
+
+export function checkoutHandoffMessage(locale: Locale, bookingId: number) {
+  return checkoutHandoffMessages[locale].replace("{id}", String(bookingId));
+}
+
+export const checkoutUnconfirmedMessage: Record<Locale, string> = {
+  en: "We couldn’t confirm whether your booking was created. Check for an existing booking before trying again. Contact us if you need help.",
+  fr: "Nous n’avons pas pu confirmer la création de votre réservation. Vérifiez si elle existe avant de réessayer. Contactez-nous si vous avez besoin d’aide.",
+  de: "Wir konnten die Erstellung Ihrer Buchung nicht bestätigen. Prüfen Sie vor einem weiteren Versuch, ob die Buchung bereits vorliegt. Kontaktieren Sie uns, wenn Sie Hilfe benötigen.",
+  it: "Non abbiamo potuto confermare la creazione della tua prenotazione. Verifica se esiste già prima di riprovare. Contattaci se hai bisogno di aiuto.",
+  pt: "Não foi possível confirmar se sua reserva foi criada. Verifique se ela já existe antes de tentar novamente. Fale conosco se precisar de ajuda.",
+  es: "No pudimos confirmar si se creó tu reserva. Comprueba si ya existe antes de volver a intentarlo. Contáctanos si necesitas ayuda.",
+  zh: "我们无法确认预订是否已创建。请在重试前检查是否已有预订。如需帮助，请联系我们。",
+};

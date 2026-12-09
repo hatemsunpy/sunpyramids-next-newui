@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { AuthFlow, PlannerRequestFlow } from "@/components/CustomerFlows";
+import { AuthFlow, MakeYourTripRequestFlow, PlannerRequestFlow } from "@/components/CustomerFlows";
 import { ThankfulGreeting } from "@/components/ThankfulInteractions";
 import { ThirdPartyScripts } from "@/components/ThirdPartyScripts";
 import { CurrencyProvider } from "@/components/CurrencyProvider";
@@ -103,6 +103,24 @@ describe("auth password reset flows never put email or OTP in a URL", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/auth/confirm-code"));
     expect(authResetEnvelope()).toEqual({ email: "traveler@example.com" });
+  });
+
+  it.each([
+    { status: 422, locale: "en", feedback: "Something went wrong. Please try again." },
+    { status: 429, locale: "en", feedback: "Something went wrong. Please try again." },
+    { status: 500, locale: "fr", feedback: "Une erreur s’est produite. Veuillez réessayer." },
+  ] as const)("shows localized recovery feedback on HTTP $status without exposing API details", async ({ status, locale, feedback }) => {
+    const request = vi.fn(async () => new Response(JSON.stringify({ message: "Internal recovery diagnostic" }), { status }));
+    vi.stubGlobal("fetch", request);
+    render(<AuthFlow mode="forget-password" locale={locale} />);
+    fireEvent.change(screen.getByLabelText(/email|e-mail/i), { target: { value: "traveler@example.test" } });
+    await submitAuthForm();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(feedback);
+    expect(screen.queryByText("Internal recovery diagnostic")).not.toBeInTheDocument();
+    expect(document.querySelector("form.auth-form button[type='submit']")).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+    expect(authResetEnvelope()).toBeNull();
   });
 
   it("pre-fills confirm-code from a legacy ?email link and strips it from the address bar", async () => {
@@ -394,10 +412,12 @@ describe("sensitive arriving documents keep every tracking surface off", () => {
 });
 
 describe("make-your-trip lead signal", () => {
-  async function fillPlannerForm() {
+  async function fillPlannerForm({ fillTiming = true } = {}) {
     await waitFor(() => expect(screen.getByRole("button", { name: /Request Custom Itinerary/i })).toBeEnabled());
-    fireEvent.click(screen.getByLabelText(/Not sure/i));
-    fireEvent.change(screen.getByLabelText(/Desired Trip Length/i), { target: { value: "14" } });
+    if (fillTiming) {
+      fireEvent.click(screen.getByLabelText(/Not sure/i));
+      fireEvent.change(screen.getByLabelText(/Desired Trip Length/i), { target: { value: "14" } });
+    }
     fireEvent.change(document.querySelector<HTMLInputElement>("input[name='fullName']")!, { target: { value: "Hatem Planner" } });
     fireEvent.change(document.querySelector<HTMLInputElement>("input[name='email']")!, { target: { value: "traveler@example.com" } });
     // The tel input has no name attribute; the hidden wrapper input named
@@ -408,12 +428,15 @@ describe("make-your-trip lead signal", () => {
   }
 
   it("emits generate_lead as custom_trip and navigates to a clean /thankful", async () => {
+    window.history.replaceState({}, "", "/make-your-trip?type=notSureYet&days=4");
     const ui = render(
       <CurrencyProvider>
-        <PlannerRequestFlow route="make-your-trip" />
+        <MakeYourTripRequestFlow />
       </CurrencyProvider>,
     );
-    await fillPlannerForm();
+    expect(screen.getByRole("radio", { name: /Not sure/i })).toBeChecked();
+    expect(screen.getByLabelText(/Desired Trip Length/i)).toHaveValue(4);
+    await fillPlannerForm({ fillTiming: false });
 
     const form = ui.container.querySelector("form.planner-form-card")!;
     expect(form.checkValidity()).toBe(true);
@@ -424,22 +447,22 @@ describe("make-your-trip lead signal", () => {
     expect(leads).toHaveLength(1);
     expect(leads[0].form_type).toBe("custom_trip");
     expect(String(push.mock.calls.at(-1)![0])).not.toContain("name=");
-    expect(window.location.pathname).toBe("/");
+    expect(window.location.pathname).toBe("/make-your-trip");
     const envelope = JSON.parse(
       window.sessionStorage.getItem(handoffStorageKey("thankful-name"))!,
     ) as { value?: { text?: string } };
     expect(envelope.value).toEqual({ text: "Hatem Planner" });
     const posted = apiCalls.find((call) => call.endpoint === "custom/trips" && call.method === "POST");
-    expect(posted!.body.email).toBe("traveler@example.com");
+    expect(posted!.body).toMatchObject({ email: "traveler@example.com", type: "not_sure", days: 4 });
   });
 
-  it("never emits generate_lead or navigates when the trip request fails", async () => {
+  it.each([200, 500])("never emits generate_lead or navigates when the trip request fails with HTTP %s", async (status) => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
       const endpoint = url.pathname.replace(/^\/api\//, "");
       const method = (init?.method || "GET") as string;
       if (!url.pathname.startsWith("/api/")) return new Response(JSON.stringify({ country: "US" }), { status: 200 });
-      if (method === "POST") return new Response("Unavailable", { status: 500 });
+      if (method === "POST") return Response.json({ status: false, message: "Unavailable" }, { status });
       return new Response(JSON.stringify({ status: true, data: endpoint === "countries" ? countries : [] }), { status: 200 });
     }));
     const ui = render(

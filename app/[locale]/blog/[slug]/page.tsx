@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { BlogPostPage } from "@/components/BlogPostPage";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteShell } from "@/components/SiteShell";
-import { getBlogPostFaqs, getBlogReliable, getRelatedBlogs } from "@/lib/data";
+import { getBlogPostFaqs, getBlogReliable, getRelatedBlogs, getTripTaxonomy } from "@/lib/data";
 import { resolvePrefixedLocale } from "@/lib/route-helpers";
 import { resolveRequiredApiResult } from "@/lib/resolve-api-result";
 import { metadataFromPage } from "@/lib/seo";
@@ -20,16 +20,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const resolved = await params;
   const locale = await resolvePrefixedLocale(Promise.resolve({ locale: resolved.locale }));
-  const [blogResult, faqs, relatedBlogs] = await Promise.all([
+  const [blogResult, faqs, relatedBlogs, taxonomy] = await Promise.all([
     getBlogReliable(resolved.slug, locale),
     getBlogPostFaqs(resolved.slug, locale),
     getRelatedBlogs(resolved.slug, locale),
+    getTripTaxonomy(locale),
   ]);
   const blog = resolveRequiredApiResult(blogResult, `blog "${resolved.slug}"`);
   return (
-    <SiteShell locale={locale}>
+    <SiteShell locale={locale} taxonomy={taxonomy}>
       <JsonLd schema={blog?.seo?.structure_schema} />
-      <BlogPostPage blog={blog} faqs={faqs} relatedBlogs={relatedBlogs} locale={locale} />
+      <BlogPostPage blog={blog} faqs={faqs} relatedBlogs={relatedBlogs} destinations={taxonomy.destinations} locale={locale} />
     </SiteShell>
   );
 }

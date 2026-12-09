@@ -118,13 +118,16 @@ describe("HeaderWeather UI", () => {
   });
 
   it("loads weather from /api/weather on open when initialWeather is absent and closes on Escape", async () => {
-    const fetchMock = vi.fn(async () => Response.json(sampleSnapshot));
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith("/cart/list")) return Response.json({ status: true, data: [] });
+      return Response.json(sampleSnapshot);
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<Header locale="fr" />);
     const trigger = screen.getByRole("button", { name: "Météo en Égypte" });
     expect(trigger).toHaveTextContent("--°");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/weather", expect.anything());
 
     fireEvent.click(trigger);
     await waitFor(() => {

@@ -1,10 +1,13 @@
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
 import { PriceText } from "@/components/PriceText";
+import { TourCardCta } from "@/components/TourCardView";
 import { TourWishlistButtonView } from "@/components/TourWishlistButtonView";
 import { tourPath } from "@/lib/locales";
 import { responsiveImageSource } from "@/lib/responsive-image";
 import { uiCopy } from "@/lib/ui-copy";
+import { bookingCopy } from "@/lib/booking-copy";
+import { isTourPriceOnRequest } from "@/lib/tour-price-display";
 import type { Locale, Tour } from "@/types/api";
 
 function relatedImage(tour: Tour) {
@@ -19,6 +22,7 @@ export function RelatedTours({ tours, locale }: { tours: Tour[]; locale: Locale 
   const displayTours = tours.filter((tour) => (tour.slug || tour.id) && (tour.title || tour.name));
   if (!displayTours.length) return null;
   const copy = uiCopy(locale);
+  const { onRequest } = bookingCopy(locale);
   const ctaLabel = copy.viewTour || "View tour";
 
   return (
@@ -37,6 +41,8 @@ export function RelatedTours({ tours, locale }: { tours: Tour[]; locale: Locale 
             const category = item.categories?.[0]?.title || item.categories?.[0]?.name || item.category?.name;
             const summary = (item.seo?.meta_description ?? "").trim();
             const price = item.price ?? item.start_from ?? item.adult_price;
+            const hasPrice = price !== null && price !== undefined && price !== "";
+            const isInquiry = isTourPriceOnRequest(price, item.is_inquiry);
             const href = tourPath(slug, locale);
             const blurredPhoto = image ? responsiveImageSource(image, 64) : undefined;
             return (
@@ -50,46 +56,39 @@ export function RelatedTours({ tours, locale }: { tours: Tour[]; locale: Locale 
                   locale={locale}
                   labels={{ addToWishlist: copy.addToWishlist, removeFromWishlist: copy.removeFromWishlist }}
                 />
-                {image ? (
-                  <Link href={href} className="tour-related-media-link">
+                <Link href={href} className="tour-card-link" aria-label={`${ctaLabel}: ${title}`}>
+                  {image ? (
                     <div className="tour-related-media">
-                      <Image src={image} alt={title} fill sizes="(max-width: 768px) 85vw, (max-width: 1200px) 45vw, 30vw" />
+                      <Image src={image} alt="" fill sizes="(max-width: 768px) 85vw, (max-width: 1200px) 45vw, 30vw" />
                     </div>
-                  </Link>
-                ) : null}
-                <div className="tour-related-content">
-                  <div className="tour-related-copy">
-                    <div className="tour-related-header">
-                      <h3>
-                        <Link href={href} className="tour-related-title-link">{title}</Link>
-                      </h3>
-                    </div>
-                    {summary ? <p className="tour-related-summary">{summary}</p> : null}
-                    {place || category ? (
-                      <div className="tour-card-meta">
-                        {place ? <span>{place}</span> : null}
-                        {category ? <span>{category}</span> : null}
+                  ) : null}
+                  <div className="tour-related-content">
+                    <div className="tour-related-copy">
+                      <div className="tour-related-header">
+                        <h3>{title}</h3>
                       </div>
-                    ) : null}
-                  </div>
-                  <div className="tour-related-footer">
-                    <div className="tour-related-meta">
-                      {price !== null && price !== undefined && price !== "" ? (
-                        <div className="tour-related-price-box">
-                          <span className="tour-related-price-label">From</span>
-                          <strong className="tour-related-price-val"><PriceText amount={price} /></strong>
+                      {summary ? <p className="tour-related-summary">{summary}</p> : null}
+                      {place || category ? (
+                        <div className="tour-card-meta">
+                          {place ? <span>{place}</span> : null}
+                          {category ? <span>{category}</span> : null}
                         </div>
                       ) : null}
-                      {item.duration ? <span className="tour-related-duration">{item.duration}</span> : null}
                     </div>
-                    <Link className="tour-card-cta" href={href} aria-label={`${ctaLabel}: ${title}`}>
-                      <span className="tour-card-cta-label">{ctaLabel}</span>
-                      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M4 12L12 4M6 4h6v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </Link>
+                    <div className="tour-related-footer">
+                      <div className="tour-related-meta">
+                        {isInquiry || hasPrice ? (
+                          <div className="tour-related-price-box">
+                            {isInquiry ? null : <span className="tour-related-price-label">From</span>}
+                            <strong className="tour-related-price-val">{isInquiry ? onRequest : <PriceText amount={price} />}</strong>
+                          </div>
+                        ) : null}
+                        {item.duration ? <span className="tour-related-duration">{item.duration}</span> : null}
+                      </div>
+                      <TourCardCta label={ctaLabel} />
+                    </div>
                   </div>
-                </div>
+                </Link>
               </article>
             );
           })}

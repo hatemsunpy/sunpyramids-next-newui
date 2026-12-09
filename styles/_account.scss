@@ -377,6 +377,33 @@
     accent-color: var(--account-blue);
   }
 
+  .auth-legal-agreement {
+    align-items: flex-start;
+    line-height: 1.5;
+    cursor: auto;
+
+    input {
+      flex: none;
+      margin-top: 0.12rem;
+    }
+
+    label { cursor: pointer; }
+
+    .auth-inline-link {
+      display: inline;
+      font-size: inherit;
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+
+    .auth-legal-new-tab-icon {
+      display: inline-block;
+      width: 0.8em;
+      height: 0.8em;
+      margin-inline-start: 0.2em;
+    }
+  }
+
   .auth-form .btn-primary {
     display: inline-flex;
     align-items: center;

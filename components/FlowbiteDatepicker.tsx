@@ -13,6 +13,7 @@ export interface FlowbiteDatepickerProps {
   locale?: Locale;
   value?: string; // YYYY-MM-DD or YYYY-MM-DDTHH:mm
   defaultValue?: string;
+  defaultViewDate?: string; // Month shown on open when no date is selected
   onChange?: (dateString: string) => void;
   minDate?: string | Date; // YYYY-MM-DD or Date
   maxDate?: string | Date; // YYYY-MM-DD or Date
@@ -23,6 +24,7 @@ export interface FlowbiteDatepickerProps {
   autoClose?: boolean;
   enableTime?: boolean;
   selectionMode?: "date" | "month";
+  viewportPopover?: boolean;
 }
 
 type CalendarView = "days" | "months" | "years";
@@ -112,6 +114,7 @@ export function FlowbiteDatepicker({
   locale = "en",
   value: controlledValue,
   defaultValue = "",
+  defaultViewDate,
   onChange,
   minDate,
   maxDate,
@@ -122,6 +125,7 @@ export function FlowbiteDatepicker({
   autoClose = true,
   enableTime = false,
   selectionMode = "date",
+  viewportPopover = false,
 }: FlowbiteDatepickerProps) {
   const copy = calendarCopy(locale);
   const names = React.useMemo(() => {
@@ -151,17 +155,62 @@ export function FlowbiteDatepicker({
   const [viewMonth, setViewMonth] = React.useState(initialDate.getMonth());
 
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLInputElement>(null);
   const popoverRef = React.useRef<HTMLDivElement>(null);
+  const popoverId = React.useId();
 
-  // Keep the open popover inside the viewport horizontally.
-  // The popover is anchored with `left: 0` to its (sometimes narrow) wrapper,
-  // so inputs near the right screen edge would overflow on mobile.
   React.useLayoutEffect(() => {
     if (!isOpen) return;
+    const pop = popoverRef.current;
+    const trigger = triggerRef.current;
+    if (!pop || !trigger) return;
 
+    if (viewportPopover) {
+      // A top-layer popover escapes the booking panel's scroll clipping.
+      if (typeof pop.showPopover !== "function") {
+        pop.scrollIntoView?.({ block: "nearest" });
+        return;
+      }
+      pop.setAttribute("popover", "manual");
+      pop.showPopover();
+      const place = () => {
+        const anchor = trigger.getBoundingClientRect();
+        const gap = 6;
+        const margin = 8;
+        const above = anchor.top - gap - margin;
+        const below = window.innerHeight - anchor.bottom - gap - margin;
+        const naturalHeight = pop.scrollHeight + pop.offsetHeight - pop.clientHeight;
+        const opensAbove = naturalHeight > below && above > below;
+        pop.style.maxHeight = `${Math.max(0, opensAbove ? above : below)}px`;
+        pop.style.top = `${opensAbove ? anchor.top - gap - pop.offsetHeight : anchor.bottom + gap}px`;
+        pop.style.left = `${Math.max(margin, Math.min(anchor.left, window.innerWidth - pop.offsetWidth - margin))}px`;
+      };
+
+      place();
+      const resizeObserver = new ResizeObserver(place);
+      resizeObserver.observe(trigger);
+      resizeObserver.observe(pop);
+      const visibilityObserver = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) setIsOpen(false);
+      });
+      visibilityObserver.observe(trigger);
+      window.addEventListener("scroll", place, { capture: true, passive: true });
+      window.addEventListener("resize", place);
+      return () => {
+        resizeObserver.disconnect();
+        visibilityObserver.disconnect();
+        window.removeEventListener("scroll", place, true);
+        window.removeEventListener("resize", place);
+        if (pop.isConnected && pop.matches(":popover-open")) pop.hidePopover();
+        pop.removeAttribute("popover");
+        pop.style.removeProperty("top");
+        pop.style.removeProperty("left");
+        pop.style.removeProperty("max-height");
+      };
+    }
+
+    // Inline popovers keep their existing horizontal alignment.
     const adjust = () => {
-      const pop = popoverRef.current;
-      if (!pop) return;
       pop.style.left = "0px";
       const rect = pop.getBoundingClientRect();
       const margin = 8;
@@ -185,7 +234,7 @@ export function FlowbiteDatepicker({
       window.removeEventListener("resize", adjust);
       window.removeEventListener("orientationchange", adjust);
     };
-  }, [isOpen]);
+  }, [isOpen, viewportPopover]);
 
   // Parse minDate and maxDate
   const parsedMinDate = React.useMemo(() => {
@@ -216,6 +265,10 @@ export function FlowbiteDatepicker({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (viewportPopover) {
+          e.stopPropagation();
+          triggerRef.current?.focus({ preventScroll: true });
+        }
         setIsOpen(false);
         setView(initialView);
       }
@@ -227,7 +280,7 @@ export function FlowbiteDatepicker({
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [initialView, isOpen]);
+  }, [initialView, isOpen, viewportPopover]);
 
   const handleSelectDate = (date: Date) => {
     const isoDate = toISODateString(date);
@@ -243,6 +296,7 @@ export function FlowbiteDatepicker({
     }
     onChange?.(finalValue);
     if (!enableTime && autoClose) {
+      if (viewportPopover) triggerRef.current?.focus({ preventScroll: true });
       setIsOpen(false);
       setView(initialView);
     }
@@ -283,6 +337,7 @@ export function FlowbiteDatepicker({
     }
     onChange?.("");
     if (autoClose) {
+      if (viewportPopover) triggerRef.current?.focus({ preventScroll: true });
       setIsOpen(false);
       setView(initialView);
     }
@@ -428,10 +483,10 @@ export function FlowbiteDatepicker({
       return;
     }
 
-    const selectedDate = parseISODate(selectedDateStr);
-    if (selectedDate) {
-      setViewYear(selectedDate.getFullYear());
-      setViewMonth(selectedDate.getMonth());
+    const openingDate = parseISODate(selectedDateStr) ?? parseISODate(defaultViewDate);
+    if (openingDate) {
+      setViewYear(openingDate.getFullYear());
+      setViewMonth(openingDate.getMonth());
     }
     setView(initialView);
     setIsOpen(true);
@@ -473,6 +528,7 @@ export function FlowbiteDatepicker({
           </svg>
         </span>
         <input
+          ref={triggerRef}
           id={id}
           type="text"
           readOnly
@@ -481,6 +537,7 @@ export function FlowbiteDatepicker({
           value={selectedDateStr ? (isMonthPicker ? formatDisplayMonth(selectedDateStr, locale) : formatDisplayDate(selectedDateStr, locale, enableTime)) : ""}
           disabled={disabled}
           aria-haspopup="dialog"
+          aria-controls={isOpen ? popoverId : undefined}
           onClick={(e) => {
             e.stopPropagation();
             togglePicker();
@@ -510,7 +567,8 @@ export function FlowbiteDatepicker({
       {isOpen && (
         <div
           ref={popoverRef}
-          className="flowbite-datepicker-popover"
+          id={popoverId}
+          className={cn("flowbite-datepicker-popover", viewportPopover && "is-viewport")}
           role="dialog"
           aria-label={isMonthPicker ? copy.monthPicker : copy.calendar}
         >

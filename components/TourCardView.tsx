@@ -1,4 +1,6 @@
 import { discoveryCopy } from "@/lib/discovery-copy";
+import { bookingCopy } from "@/lib/booking-copy";
+import { isTourPriceOnRequest } from "@/lib/tour-price-display";
 import { ArrowUpRight } from "lucide-react";
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
@@ -98,14 +100,14 @@ function DurationClockIcon({ className = "" }: { className?: string }) {
   );
 }
 
-function TourCardCta({ href, label, title }: { href: string; label: string; title: string }) {
+export function TourCardCta({ label }: { label: string }) {
   return (
-    <Link className="tour-card-cta" href={href} aria-label={`${label}: ${title}`}>
+    <span className="tour-card-cta" aria-hidden="true">
       <span className="tour-card-cta-label">{label}</span>
       <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M4 12L12 4M6 4h6v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-    </Link>
+    </span>
   );
 }
 
@@ -179,6 +181,7 @@ export function TourCardView({
   const metadataDescription = (summary ?? tour.seo?.meta_description ?? "").trim();
   const description = variant === "legacy" ? legacyDescription : metadataDescription;
   const price = priceOf(tour);
+  const isInquiry = isTourPriceOnRequest(price, tour.is_inquiry);
   const isOffer = checkSpecialOffer(tour, isSpecialOffer);
   const rawOffer = tour.offer;
   const offerPercent =
@@ -241,7 +244,7 @@ export function TourCardView({
     ? <OfferCountdown endDate={tour.offer_end_date} locale={locale} />
     : null;
 
-  const priceNode = (
+  const priceNode = isInquiry ? <strong>{bookingCopy(locale).onRequest}</strong> : (
     <TourCardPrice tour={tour} price={price} discountedPrice={discountedPrice} hasDiscount={hasDiscount} />
   );
 
@@ -252,7 +255,7 @@ export function TourCardView({
         {offerBadge}
         <Link href={href}>
           <div className="tour-card-media">
-            <Image src={photo} alt={title} fill sizes={imageSizes} />
+            <Image src={photo} alt="" fill sizes={imageSizes} />
           </div>
           <div className="tour-card-body">
             <h3 className="line-clamp-2">{title}</h3>
@@ -261,7 +264,7 @@ export function TourCardView({
             {countdown}
             <div className="tour-card-bottom">
               <div>
-                <span>{copy.fromPrice}</span>
+                {isInquiry ? null : <span>{copy.fromPrice}</span>}
                 <div className="tour-card-price-wrap">{priceNode}</div>
               </div>
               {showLegacyAction ? (
@@ -281,29 +284,27 @@ export function TourCardView({
     <article className={`tour-card tour-card--frosted ${className}`.trim()} data-tour-card-photo={blurredPhoto}>
       {wishlist}
       {offerBadge}
-      <Link className="tour-card-media-link" href={href}>
+      <Link className="tour-card-link" href={href} aria-label={`${ctaLabel}: ${title}`}>
         <div className="tour-card-media">
-          <Image src={photo} alt={title} fill sizes={imageSizes} />
+          <Image src={photo} alt="" fill sizes={imageSizes} />
+        </div>
+        <div className="tour-card-content">
+          <div className="tour-card-body">
+            <h3 className="line-clamp-2">{title}</h3>
+            {description ? <p className="line-clamp-2 tour-card-summary">{description}</p> : null}
+            {meta}
+            {countdown}
+          </div>
+          <div className="tour-card-footer">
+            <div className="tour-card-price-block">
+              {isInquiry ? null : <span>{copy.fromPrice}</span>}
+              <div className="tour-card-price-wrap">{priceNode}</div>
+            </div>
+            <TourCardDuration duration={tour.duration} fallback={copy.flexible} />
+            <TourCardCta label={ctaLabel} />
+          </div>
         </div>
       </Link>
-      <div className="tour-card-content">
-        <div className="tour-card-body">
-          <Link className="tour-card-title-link" href={href}>
-            <h3 className="line-clamp-2">{title}</h3>
-          </Link>
-          {description ? <p className="line-clamp-2 tour-card-summary">{description}</p> : null}
-          {meta}
-          {countdown}
-        </div>
-        <div className="tour-card-footer">
-          <div className="tour-card-price-block">
-            <span>{copy.fromPrice}</span>
-            <div className="tour-card-price-wrap">{priceNode}</div>
-          </div>
-          <TourCardDuration duration={tour.duration} fallback={copy.flexible} />
-          <TourCardCta href={href} label={ctaLabel} title={title} />
-        </div>
-      </div>
     </article>
   );
 }

@@ -2645,10 +2645,22 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
+  .home-hero-v2 {
+    // Leave room for the search tabs and fixed mobile dock on short screens.
+    --home-hero-height-limit: 820px;
+    --home-hero-height: clamp(26rem, calc(100svh - 6.5rem - env(safe-area-inset-bottom, 0px)), var(--home-hero-height-limit));
+  }
+
   .home-hero-v2,
   .home-hero-v2__inner {
-    min-height: 720px;
+    min-height: var(--home-hero-height);
+  }
+}
+
+@media (max-width: 900px) {
+  .home-hero-v2 {
+    --home-hero-height-limit: 720px;
   }
 
   .home-page--redesign .home-search-fields {
@@ -2875,13 +2887,12 @@
   }
 
   .home-hero-v2 {
+    --home-hero-height-limit: 580px;
     width: 100%;
-    min-height: 580px;
     border-radius: 0 0 var(--spt-radius-curved, 16px) var(--spt-radius-curved, 16px);
   }
 
   .home-hero-v2__inner {
-    min-height: 580px;
     width: 100%;
     padding: 7.5rem 0 4rem;
     padding-inline: 3.25rem 1.25rem;
@@ -2894,7 +2905,7 @@
   }
 
   .home-hero-v2__copy {
-    margin-top: 7rem;
+    margin-top: clamp(3rem, calc(100svh - 35rem), 7rem);
     margin-bottom: 1.5rem;
   }
 
@@ -2914,7 +2925,9 @@
   }
 
   .home-page--redesign .home-search-tabs {
-    width: 100%;
+    // The floating support buttons sit on the physical right edge.
+    width: auto;
+    margin-right: 3.25rem;
     overflow-x: auto;
     padding: 0.35rem 0.35rem 0;
     scrollbar-width: none;
@@ -2922,7 +2935,7 @@
 
   .home-page--redesign .home-search-tabs button {
     min-height: 34px;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
     padding-inline: 0.65rem;
     font-size: 0.74rem;
   }
