@@ -9,6 +9,7 @@ import { ArrowUpRight, Check, Route, X } from "lucide-react";
 import Image from "@/components/ResponsiveImage";
 import { journeyExcerpt } from "@/components/multi-country/excerpt";
 import { multiCountryCopy } from "@/components/multi-country/copy";
+import { multiCountryChildPath } from "@/components/multi-country/routes";
 import { cn } from "@/lib/utils";
 import { withLocale } from "@/lib/locales";
 import type { ApiPage, Locale } from "@/types/api";
@@ -22,7 +23,6 @@ interface CategorySubcategoryFilterProps {
   variant?: "pills" | "journeys";
 }
 
-const JOURNEY_CANONICAL_BASE = "/egypt-tours";
 const LAST_JOURNEY_SLUG = "egypt-jordan-turkey-tours";
 
 function journeysOrdered(children: ApiPage[]): ApiPage[] {
@@ -113,7 +113,7 @@ export function CategorySubcategoryFilter({
           const childSlug = child.slug || String(child.id);
           const isActive = activeSub === childSlug || activeSub === String(child.id);
           const targetUrl = isJourneys
-            ? withLocale(`${JOURNEY_CANONICAL_BASE}/${encodeURIComponent(childSlug)}`, locale)
+            ? withLocale(multiCountryChildPath(childSlug), locale)
             : isActive
               ? buildUrl(undefined, currentOrder)
               : buildUrl(childSlug, currentOrder);

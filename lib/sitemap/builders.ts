@@ -1,4 +1,5 @@
 import { FRONTEND_ORIGIN } from "@/lib/seo";
+import { canonicalEgyptToursCategoryPath } from "@/lib/egypt-tours";
 import { tourPath } from "@/lib/locales";
 import {
   SITEMAP_LOCALES,
@@ -170,7 +171,13 @@ export function buildSitemapCatalog(dataset: SitemapDataset): SitemapCatalog {
   const categoryRecords = dataset.categories.map((entity) => {
     const isEventCategory = Number(entity.parent_id) === 55 || eventIds.has(entity.id ?? -1) || entity.id === 55;
     if (!entity.slug || !isIndexable(entity) || isEventCategory) return null;
-    return sitemapRecord(linkedPublicPath(entity) || `/egypt-tours/${entity.slug}`, entity);
+    const canonicalPath = canonicalEgyptToursCategoryPath(entity, dataset.categories);
+    const flatPath = `/egypt-tours/${encodeURIComponent(entity.slug)}`;
+    const resolvedPath =
+      canonicalPath && canonicalPath !== flatPath
+        ? canonicalPath
+        : linkedPublicPath(entity) || canonicalPath || `/egypt-tours/${entity.slug}`;
+    return sitemapRecord(resolvedPath, entity);
   });
   const destinationRecords = dataset.destinations.map((entity) =>
     entity.slug && isIndexable(entity) ? sitemapRecord(`/egypt-tours/one-day-tours/${entity.slug}`, entity) : null,

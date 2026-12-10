@@ -1,6 +1,6 @@
 import "@/styles/interior.scss";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { CategoryChildrenIndex } from "@/components/CategoryChildrenIndex";
 import { CategorySubcategoryFilter } from "@/components/CategorySubcategoryFilter";
 import { DiscoveryHero } from "@/components/DiscoveryHero";
@@ -30,7 +30,7 @@ import { DestinationCard } from "@/components/DestinationCard";
 import { getDestinations, getPublicSiteSettings, getTours, getTripTaxonomy, tourListData, tourMeta } from "@/lib/data";
 import { loadMultiCountryTourCatalog, type MultiCountryTourCatalogResult } from "@/lib/multi-country-tour-catalog";
 import { buildEgyptToursMenu } from "@/lib/egypt-tours-menu";
-import { resolveEgyptToursPage } from "@/lib/egypt-tours";
+import { canonicalEgyptToursRoutePath, resolveEgyptToursPage } from "@/lib/egypt-tours";
 import { formatApiError } from "@/lib/api";
 import { decodePathSegment } from "@/lib/locales";
 import { metadataFromPage } from "@/lib/seo";
@@ -45,14 +45,32 @@ function routePath(slug: string[]) {
   return `/egypt-tours/${slug.map(encodeURIComponent).join("/")}`;
 }
 
+function serializedSearchParams(query: Record<string, string | string[] | undefined>) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== undefined) params.append(key, item);
+      }
+    } else if (value !== undefined) {
+      params.set(key, value);
+    }
+  }
+  return params.toString();
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = (await params).slug.map(decodePathSegment);
-  const result = await resolveEgyptToursPage(slug, "en");
+  const [result, taxonomy] = await Promise.all([
+    resolveEgyptToursPage(slug, "en"),
+    getTripTaxonomy("en"),
+  ]);
   if (!result.ok) {
     if (result.reason === "not_found") notFound();
     throw new Error(`Failed to fetch egypt-tours page "${slug.join("/")}": ${formatApiError(result)}`);
   }
-  return metadataFromPage(result.value, routePath(slug), "en");
+  const canonicalPath = canonicalEgyptToursRoutePath(slug, result.value, taxonomy.allCategories) ?? routePath(slug);
+  return metadataFromPage(result.value, canonicalPath, "en");
 }
 
 export default async function Page({ params, searchParams }: Props) {
@@ -80,13 +98,22 @@ export default async function Page({ params, searchParams }: Props) {
     return <CategoryChildrenIndex slug={slug} locale="en" />;
   }
 
-  const pageResult = await resolveEgyptToursPage(slug, "en");
+  const [pageResult, taxonomy] = await Promise.all([
+    resolveEgyptToursPage(slug, "en"),
+    getTripTaxonomy("en"),
+  ]);
   if (!pageResult.ok) {
     if (pageResult.reason === "not_found") notFound();
     throw new Error(`Failed to fetch egypt-tours page "${slug.join("/")}": ${formatApiError(pageResult)}`);
   }
   const page = pageResult.value;
   if (!page) notFound();
+
+  const canonicalPath = canonicalEgyptToursRoutePath(slug, page, taxonomy.allCategories);
+  if (canonicalPath && canonicalPath !== routePath(slug)) {
+    const qs = serializedSearchParams(query);
+    permanentRedirect(qs ? `${canonicalPath}?${qs}` : canonicalPath);
+  }
 
   const children = (page.children as ApiPage[] | undefined) || [];
   const hasChildren = children.length > 0;
@@ -188,12 +215,11 @@ export default async function Page({ params, searchParams }: Props) {
   ];
 
   const settings = isMultiCountry || isMcSubcategory ? await getPublicSiteSettings("en") : undefined;
-  const taxonomy = isMcSubcategory ? await getTripTaxonomy("en") : undefined;
 
   return (
     <SiteShell locale="en" settings={settings} taxonomy={taxonomy}>
       <JsonLd schema={page.seo?.structure_schema} />
-      <MultiCountryComparisonBoundary collectionSlug={isMcSubcategory ? slug[0] : undefined} locale="en" currentTitles={Object.fromEntries(items.flatMap((tour) => tour.slug ? [[tour.slug, tour.title || tour.name || tour.slug]] : []))}>
+      <MultiCountryComparisonBoundary collectionSlug={isMcSubcategory ? filterSlug : undefined} locale="en" currentTitles={Object.fromEntries(items.flatMap((tour) => tour.slug ? [[tour.slug, tour.title || tour.name || tour.slug]] : []))}>
       <main className={isMultiCountry ? "multi-country-page" : isMcSubcategory ? "multi-country-subcategory-page" : undefined}>
         {isMultiCountry ? <MultiCountryIntro page={page} categoryCount={children.length} locale="en" /> : isMcSubcategory ? (
           <MultiCountrySubcategoryIntro page={page} locale="en" tours={items as Tour[]} total={meta?.total ?? 0} />
@@ -203,6 +229,7 @@ export default async function Page({ params, searchParams }: Props) {
           eyebrow={isOneDayIndex ? "Egypt Destinations" : "Curated Egypt Packages"}
           description={page?.short_description || page?.description || page?.content}
           totalCount={isOneDayIndex ? items.length : meta?.total}
+          countKind={isOneDayIndex ? "destinations" : "experiences"}
           bgImage={page?.banner || "/images/mainBanner.webp"}
           mobileBgImage={typeof page.phone_banner === "string" ? page.phone_banner : undefined}
         />}
@@ -304,7 +331,7 @@ export default async function Page({ params, searchParams }: Props) {
         {isMcSubcategory && (
           <MultiCountrySiblingNav
             journeys={taxonomy ? buildEgyptToursMenu(taxonomy).multiCountry : []}
-            currentSlug={slug[0]}
+            currentSlug={filterSlug}
             locale="en"
           />
         )}

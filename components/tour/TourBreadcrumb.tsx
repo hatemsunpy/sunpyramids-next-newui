@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { canonicalEgyptToursCategoryPath } from "@/lib/egypt-tours";
 import { withLocale } from "@/lib/locales";
 import { tourBreadcrumbCategories } from "@/lib/tour-breadcrumb";
 import type { Locale, Tour, TripTaxonomy } from "@/types/api";
@@ -15,9 +16,15 @@ export function TourBreadcrumb({
   taxonomy: TripTaxonomy;
 }) {
   const categories = tourBreadcrumbCategories(tour, taxonomy);
+  const categoryHref = (slug: string) =>
+    withLocale(
+      canonicalEgyptToursCategoryPath({ slug }, taxonomy.allCategories)
+        ?? `/egypt-tours/${encodeURIComponent(slug)}`,
+      locale,
+    );
   const lastCategory = categories.at(-1);
   const backHref = lastCategory
-    ? withLocale(`/egypt-tours/${encodeURIComponent(lastCategory.slug)}`, locale)
+    ? categoryHref(lastCategory.slug)
     : withLocale("/trips", locale);
 
   return (
@@ -27,7 +34,7 @@ export function TourBreadcrumb({
         <Link href={withLocale("/", locale)}>Home</Link><span aria-hidden="true">›</span>
         {categories.length ? categories.map((category) => (
           <span className="tour-breadcrumb-category" key={category.slug}>
-            <Link href={withLocale(`/egypt-tours/${encodeURIComponent(category.slug)}`, locale)}>{category.label}</Link>
+            <Link href={categoryHref(category.slug)}>{category.label}</Link>
             <span aria-hidden="true">›</span>
           </span>
         )) : (

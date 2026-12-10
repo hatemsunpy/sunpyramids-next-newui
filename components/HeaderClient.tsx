@@ -10,7 +10,7 @@ import type { EgyptToursMenuChild } from "@/lib/egypt-tours-menu";
 import { apiGet } from "@/lib/client-api";
 import { useCartCount } from "@/lib/cart-list";
 import { DESTINATION_DIRECTORY_LINKS, countryDestinationHref, countryDestinationPreviewPhoto, destinationsPath, egyptDestinationPath, jordanDestinationSlug } from "@/lib/destination-links";
-import { multiCountryChildPath } from "@/components/multi-country/routes";
+import { multiCountryChildPath, multiCountryParentPath } from "@/components/multi-country/routes";
 import { stripLocale, withLocale } from "@/lib/locales";
 import { LanguageCurrencyModal, LanguageCurrencyTrigger } from "@/components/LanguageCurrencyModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -25,7 +25,7 @@ const tourLinks = [
   ["multiDays", "/egypt-tours/multi-days-tours"],
   ["nileCruises", "/egypt-tours/nile-cruises"],
   ["shoreExcursions", "/egypt-tours/shore-excursions"],
-  ["multiCountry", "/egypt-tours/middle-east-tours"],
+  ["multiCountry", multiCountryParentPath],
 ] as const;
 
 type TourLinkKey = (typeof tourLinks)[number][0];

@@ -1,0 +1,266 @@
+(function () {
+  var XHTML_NS = "http://www.w3.org/1999/xhtml";
+  var SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9";
+  var IMAGE_NS = "http://www.google.com/schemas/sitemap-image/1.1";
+  var MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+
+  function el(tag, className, text) {
+    var node = document.createElementNS(XHTML_NS, tag);
+    if (className) node.setAttribute("class", className);
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function directChildText(parent, ns, localName) {
+    var children = parent.children;
+    for (var i = 0; i < children.length; i += 1) {
+      var child = children[i];
+      if (child.localName === localName && child.namespaceURI === ns) {
+        return (child.textContent || "").trim();
+      }
+    }
+    return "";
+  }
+
+  function formatLastmod(iso) {
+    if (!iso) return null;
+    var date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return null;
+    var day =
+      MONTHS[date.getUTCMonth()] +
+      " " +
+      date.getUTCDate() +
+      ", " +
+      date.getUTCFullYear();
+    var hours24 = date.getUTCHours();
+    var ampm = hours24 >= 12 ? "pm" : "am";
+    var hours12 = hours24 % 12 || 12;
+    var mins = String(date.getUTCMinutes()).padStart(2, "0");
+    return {
+      day: day,
+      time: hours12 + ":" + mins + " " + ampm + " UTC",
+    };
+  }
+
+  function resolveClickableHref(rawLoc) {
+    var host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return rawLoc;
+    }
+    try {
+      var parsed = new URL(rawLoc);
+      if (parsed.hostname.replace(/^www\./, "") === "sunpyramidstours.com") {
+        return (parsed.pathname || "/") + parsed.search + parsed.hash;
+      }
+    } catch {
+      return rawLoc;
+    }
+    return rawLoc;
+  }
+
+  function buildDateCell(iso) {
+    var td = el("td", "col-date");
+    var formatted = formatLastmod(iso);
+    if (!formatted) {
+      td.appendChild(el("span", "date-empty", "\u2014"));
+      return td;
+    }
+    td.appendChild(el("span", "date-day", formatted.day));
+    td.appendChild(el("span", "date-time", formatted.time));
+    return td;
+  }
+
+  function render() {
+    var root = document.documentElement;
+    if (!root || (root.localName !== "sitemapindex" && root.localName !== "urlset")) {
+      return;
+    }
+
+    var isIndex = root.localName === "sitemapindex";
+    var scriptEl = document.getElementsByTagNameNS(XHTML_NS, "script")[0];
+    var countsRaw = scriptEl ? scriptEl.getAttribute("data-counts") || "" : "";
+    var counts = countsRaw ? countsRaw.split(",") : [];
+
+    var itemNodes = root.getElementsByTagNameNS(
+      SITEMAP_NS,
+      isIndex ? "sitemap" : "url",
+    );
+    var rows = [];
+    for (var i = 0; i < itemNodes.length; i += 1) {
+      var node = itemNodes[i];
+      var loc = directChildText(node, SITEMAP_NS, "loc");
+      if (!loc) continue;
+      var lastmod = directChildText(node, SITEMAP_NS, "lastmod");
+      if (isIndex) {
+        rows.push({
+          loc: loc,
+          lastmod: lastmod,
+          count: counts[i] || "",
+        });
+      } else {
+        rows.push({
+          loc: loc,
+          lastmod: lastmod,
+          images: node.getElementsByTagNameNS(IMAGE_NS, "image").length,
+          alternates: node.getElementsByTagNameNS(XHTML_NS, "link").length,
+        });
+      }
+    }
+
+    var html = el("html");
+    html.setAttribute("lang", "en");
+
+    var head = el("head");
+    var metaCharset = el("meta");
+    metaCharset.setAttribute("charset", "utf-8");
+    var metaViewport = el("meta");
+    metaViewport.setAttribute("name", "viewport");
+    metaViewport.setAttribute("content", "width=device-width, initial-scale=1");
+    var linkCss = el("link");
+    linkCss.setAttribute("rel", "stylesheet");
+    linkCss.setAttribute("type", "text/css");
+    linkCss.setAttribute("href", "/sitemap.css");
+    var titleEl = el(
+      "title",
+      null,
+      (isIndex ? "Sitemap Index" : "URL Sitemap") + " - Sun Pyramids Tours",
+    );
+    head.appendChild(metaCharset);
+    head.appendChild(metaViewport);
+    head.appendChild(linkCss);
+    head.appendChild(titleEl);
+
+    var body = el("body");
+
+    var header = el("header", "banner");
+    var headerContainer = el("div", "container");
+    var bannerHead = el("div", "banner-head");
+    var logoWrap = el("span", "logo-wrap");
+    var logoImg = el("img", "brand-logo");
+    logoImg.setAttribute("src", "/images/logo.webp");
+    logoImg.setAttribute("alt", "Sun Pyramids Tours");
+    logoWrap.appendChild(logoImg);
+    bannerHead.appendChild(logoWrap);
+    bannerHead.appendChild(el("h1", null, isIndex ? "Sitemap" : "URL Sitemap"));
+    headerContainer.appendChild(bannerHead);
+
+    var p1 = el("p");
+    p1.appendChild(document.createTextNode("Generated by "));
+    var homeLink = el("a", null, "Sun Pyramids Tours");
+    homeLink.setAttribute("href", "/");
+    p1.appendChild(homeLink);
+    p1.appendChild(
+      document.createTextNode(
+        ", this is an XML Sitemap, meant to be consumed by search engines like Google or Bing.",
+      ),
+    );
+    headerContainer.appendChild(p1);
+
+    var p2 = el("p");
+    p2.appendChild(
+      document.createTextNode("You can find more information about XML Sitemaps at "),
+    );
+    var sitemapsOrg = el("a", null, "sitemaps.org");
+    sitemapsOrg.setAttribute("href", "https://www.sitemaps.org/");
+    sitemapsOrg.setAttribute("target", "_blank");
+    sitemapsOrg.setAttribute("rel", "noopener noreferrer");
+    p2.appendChild(sitemapsOrg);
+    p2.appendChild(document.createTextNode("."));
+    headerContainer.appendChild(p2);
+
+    var p3 = el(
+      "p",
+      null,
+      isIndex
+        ? "This sitemap index contains " + rows.length + " sitemaps."
+        : "This XML Sitemap contains " + rows.length + " URLs.",
+    );
+    headerContainer.appendChild(p3);
+    header.appendChild(headerContainer);
+
+    var main = el("main", "main");
+    var mainContainer = el("div", "container");
+
+    var sectionHead = el("div", "section-head");
+    sectionHead.appendChild(
+      el("h2", null, isIndex ? "Sitemap Index" : "URL Sitemap"),
+    );
+    if (!isIndex) {
+      var backLink = el("a", "back-link", "\u2190 Sitemap Index");
+      backLink.setAttribute("href", "/sitemap.xml");
+      sectionHead.appendChild(backLink);
+    }
+    mainContainer.appendChild(sectionHead);
+
+    var tableWrap = el("div", "table-wrap");
+    var table = el("table");
+    var thead = el("thead");
+    var headRow = el("tr");
+    if (isIndex) {
+      headRow.appendChild(el("th", "col-url", "URL"));
+      headRow.appendChild(el("th", "col-num", "URL Count"));
+      headRow.appendChild(el("th", "col-date", "Last Updated"));
+    } else {
+      headRow.appendChild(el("th", "col-url", "URL"));
+      headRow.appendChild(el("th", "col-num", "Images"));
+      headRow.appendChild(el("th", "col-num", "Alternates"));
+      headRow.appendChild(el("th", "col-date", "Last Updated"));
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = el("tbody");
+    var frag = document.createDocumentFragment();
+    for (var r = 0; r < rows.length; r += 1) {
+      var row = rows[r];
+      var tr = el("tr");
+
+      var tdUrl = el("td", "col-url");
+      var urlLink = el("a", "url-link", row.loc);
+      urlLink.setAttribute("href", resolveClickableHref(row.loc));
+      tdUrl.appendChild(urlLink);
+      tr.appendChild(tdUrl);
+
+      if (isIndex) {
+        tr.appendChild(el("td", "col-num", row.count || "\u2014"));
+      } else {
+        tr.appendChild(el("td", "col-num", String(row.images)));
+        tr.appendChild(el("td", "col-num", String(row.alternates)));
+      }
+
+      tr.appendChild(buildDateCell(row.lastmod));
+      frag.appendChild(tr);
+    }
+    tbody.appendChild(frag);
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+    mainContainer.appendChild(tableWrap);
+    main.appendChild(mainContainer);
+
+    body.appendChild(header);
+    body.appendChild(main);
+    html.appendChild(head);
+    html.appendChild(body);
+
+    document.replaceChild(html, root);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", render, { once: true });
+  } else {
+    render();
+  }
+})();

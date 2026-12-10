@@ -30,15 +30,16 @@ describe("multi-country route classifier", () => {
       "egypt-and-tunisia-tour-packages",
       "egypt-jordan-turkey-tours",
     ]) {
-      expect(isMultiCountrySubcategory([slug])).toBe(true);
+      expect(isMultiCountrySubcategory(["middle-east-tours", slug])).toBe(true);
+      expect(isMultiCountrySubcategory([slug])).toBe(false);
     }
   });
 
-  it("rejects the parent, other categories and nested paths", () => {
+  it("rejects the parent, other categories and wrong parent paths", () => {
     expect(isMultiCountryParent(["middle-east-tours"])).toBe(true);
     expect(isMultiCountrySubcategory(["middle-east-tours"])).toBe(false);
     expect(isMultiCountrySubcategory(["nile-cruises"])).toBe(false);
-    expect(isMultiCountrySubcategory(["middle-east-tours", "egypt-and-jordan-tour-packages"])).toBe(false);
+    expect(isMultiCountrySubcategory(["nile-cruises", "egypt-and-jordan-tour-packages"])).toBe(false);
     expect(isMultiCountryParent(["egypt-and-jordan-tour-packages"])).toBe(false);
   });
 });
@@ -75,7 +76,7 @@ describe("MultiCountrySubcategoryToolbar", () => {
     const heading = screen.getByRole("heading", { level: 2, name: "Explore tours" });
     expect(heading.id).toBe("mc-results");
     expect(screen.getByText("Showing 1–3 of 5 experiences")).toBeDefined();
-    expect(screen.getByRole("link", { name: "All journeys" }).getAttribute("href")).toBe("/egypt-tours/middle-east-tours");
+    expect(screen.getByRole("link", { name: "All journeys" }).getAttribute("href")).toBe("/middle-east-tours");
     expect(screen.getByRole("button", { name: "Sort by" })).toBeDefined();
     expect(container.querySelector<HTMLElement>(".search-select-value")?.textContent).toBe("Lowest Price");
   });
@@ -93,7 +94,7 @@ describe("MultiCountrySubcategoryToolbar", () => {
 
     expect(screen.getByRole("heading", { name: "Voir les circuits" })).toBeDefined();
     expect(screen.getByText("Affichage de 1–2 sur 2 expériences")).toBeDefined();
-    expect(screen.getByRole("link", { name: "Tous les voyages" }).getAttribute("href")).toBe("/fr/egypt-tours/middle-east-tours");
+    expect(screen.getByRole("link", { name: "Tous les voyages" }).getAttribute("href")).toBe("/fr/middle-east-tours");
     expect(screen.getByRole("button", { name: "Trier par" })).toBeDefined();
   });
 
@@ -155,7 +156,7 @@ it("uses current API sibling labels and canonical localized links", () => {
     currentSlug="new-combination"
     journeys={[{ slug: "new-combination", label: "Nouveau circuit" }, { slug: "custom & journey", label: "Autre voyage" }]}
   />);
-  expect(screen.getByRole("link", { name: "Nouveau circuit" })).toHaveAttribute("href", "/fr/egypt-tours/new-combination");
+  expect(screen.getByRole("link", { name: "Nouveau circuit" })).toHaveAttribute("href", "/fr/middle-east-tours/new-combination");
   expect(screen.getByRole("link", { name: "Nouveau circuit" })).toHaveAttribute("aria-current", "page");
-  expect(screen.getByRole("link", { name: "Autre voyage" })).toHaveAttribute("href", "/fr/egypt-tours/custom%20%26%20journey");
+  expect(screen.getByRole("link", { name: "Autre voyage" })).toHaveAttribute("href", "/fr/middle-east-tours/custom%20%26%20journey");
 });
