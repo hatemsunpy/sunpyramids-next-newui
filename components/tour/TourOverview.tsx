@@ -1,31 +1,18 @@
 import { CalendarDays, Clock3 } from "lucide-react";
+import { formatTourDuration } from "@/lib/format-duration";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import type { Tour } from "@/types/api";
 
-function normalizedDestinationSlug(title: string) {
-  return title
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
 function tourDestinationCount(tour: Tour | null) {
-  const destinations = tour?.destinations ?? [];
-  const featuredDestinations = destinations.filter((destination) => !destination.global && destination.enabled && destination.featured);
-  const globalDestinations = destinations.filter((destination) => destination.global && destination.enabled);
-  const namedRegions = featuredDestinations.filter((destination) => {
-    const titleSlug = normalizedDestinationSlug(String(destination.title || destination.name || ""));
-    return titleSlug && titleSlug === String(destination.slug || "").toLowerCase();
-  });
-  return globalDestinations.length + namedRegions.length || featuredDestinations.length;
+  return (tour?.destinations ?? []).filter(
+    (destination) => !destination.global && destination.enabled && destination.featured,
+  ).length;
 }
 
 export function TourOverview({ tour }: { tour: Tour | null }) {
   const category = tour?.categories?.[0]?.title || tour?.category?.name;
   const destinationCount = tourDestinationCount(tour);
-  const duration = tour?.duration || (tour?.duration_in_days ? `${tour.duration_in_days} ${Number(tour.duration_in_days) === 1 ? "Day" : "Days"}` : "");
+  const duration = formatTourDuration(tour?.duration, tour?.duration_in_days);
   const facts = [
     duration ? { type: "duration" as const, label: "Duration", value: duration } : null,
     destinationCount ? { type: "cities" as const, label: "Cities", value: `${destinationCount} ${destinationCount === 1 ? "City" : "Cities"}` } : null,

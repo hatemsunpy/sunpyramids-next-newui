@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AuthFlow } from "@/components/CustomerFlows";
+import { locales } from "@/lib/locales";
+import { uiCopy } from "@/lib/ui-copy";
 
 const push = vi.hoisted(() => vi.fn());
 
@@ -82,6 +84,25 @@ describe("auth flow UI contract", () => {
     expect(screen.getByText("Minimum 8 characters.").id).toBe("auth-password-hint");
   });
 
+  it("links to the localized legal documents beside the required sign-up agreement", () => {
+    const { container } = render(<AuthFlow mode="sign-up" locale="fr" />);
+    const form = within(container.querySelector("form.auth-form")!);
+    const terms = form.getByRole("link", { name: "Conditions générales" });
+    const privacy = form.getByRole("link", { name: "Confidentialité et cookies" });
+    const agreement = form.getByRole("checkbox", { name: "J'accepte les Conditions générales" });
+
+    expect(terms).toHaveAttribute("href", "/fr/terms-and-conditions");
+    expect(privacy).toHaveAttribute("href", "/fr/privacy-and-cookies");
+    for (const link of [terms, privacy]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAccessibleDescription("S’ouvre dans un nouvel onglet");
+    }
+    expect(agreement).toBeRequired();
+    expect(agreement).not.toBeChecked();
+    fireEvent.click(form.getByText("J'accepte les"));
+    expect(agreement).toBeChecked();
+  });
+
   it("toggles password visibility with accessible state, per field", () => {
     render(<AuthFlow mode="sign-up" />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
@@ -143,5 +164,41 @@ describe("auth flow UI contract", () => {
     expect(within(crossLinks).getByRole("link", { name: "Log in" })).toBeInTheDocument();
     expect(within(crossLinks).getByRole("link", { name: "Create an Account" })).toBeInTheDocument();
     expect(within(crossLinks).queryByRole("link", { name: "Did you forget your password?" })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)("renders localized Sign in submit button separate from welcome heading in %s", (locale) => {
+    const copy = uiCopy(locale);
+    expect(copy.signInSubmit).not.toBe(copy.welcome);
+    if (locale === "en") expect(copy.signInSubmit).toBe("Sign in");
+
+    render(<AuthFlow mode="sign-in" locale={locale} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: copy.welcome })).toBeInTheDocument();
+    const submitButton = screen.getByRole("button", { name: copy.signInSubmit });
+    expect(submitButton).toHaveAttribute("type", "submit");
+  });
+
+  it.each(locales)("renders localized Send verification code submit button separate from forget-password heading in %s", (locale) => {
+    const copy = uiCopy(locale);
+    expect(copy.sendVerificationCode).not.toBe(copy.forgetPassword);
+    if (locale === "en") expect(copy.sendVerificationCode).toBe("Send verification code");
+
+    render(<AuthFlow mode="forget-password" locale={locale} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: copy.forgetPassword })).toBeInTheDocument();
+    const submitButton = screen.getByRole("button", { name: copy.sendVerificationCode });
+    expect(submitButton).toHaveAttribute("type", "submit");
+  });
+
+  it.each(locales)("renders localized Verify code submit button separate from confirm-code heading in %s", (locale) => {
+    const copy = uiCopy(locale);
+    expect(copy.verifyCode).not.toBe(copy.confirmCode);
+    if (locale === "en") expect(copy.verifyCode).toBe("Verify code");
+
+    render(<AuthFlow mode="confirm-code" locale={locale} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: copy.confirmCode })).toBeInTheDocument();
+    const submitButton = screen.getByRole("button", { name: copy.verifyCode });
+    expect(submitButton).toHaveAttribute("type", "submit");
   });
 });

@@ -16,10 +16,14 @@ export function isMultiCountryParent(slug: string[]): boolean {
 }
 
 export function isMultiCountrySubcategory(slug: string[]): boolean {
-  return slug.length === 1 && MULTI_COUNTRY_SUBCATEGORY_SLUGS.has(slug[0]);
+  return (
+    slug.length === 2
+    && slug[0] === MULTI_COUNTRY_PARENT_SLUG
+    && MULTI_COUNTRY_SUBCATEGORY_SLUGS.has(slug[1])
+  );
 }
 
-export const multiCountryParentPath = `/egypt-tours/${MULTI_COUNTRY_PARENT_SLUG}`;
+export const multiCountryParentPath = `/${MULTI_COUNTRY_PARENT_SLUG}`;
 
 const MULTI_COUNTRY_TRIPLE_SLUG = "egypt-jordan-turkey-tours";
 
@@ -39,11 +43,11 @@ export function orderTripleCountryJourneyLast<T extends { slug: string }>(items:
 }
 
 /**
- * Canonical direct path for a Multi-Country journey: a sibling of the parent
- * category, never nested under `middle-east-tours` and never a `?sub` filter.
+ * Canonical nested path for a Multi-Country journey under `middle-east-tours`,
+ * never flat and never a `?sub` filter.
  */
 export function multiCountryChildPath(slug: string): string {
-  return `/egypt-tours/${encodeURIComponent(slug)}`;
+  return `${multiCountryParentPath}/${encodeURIComponent(slug)}`;
 }
 
 /**

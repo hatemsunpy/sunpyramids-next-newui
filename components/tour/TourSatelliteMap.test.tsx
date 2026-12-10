@@ -131,6 +131,15 @@ it("selects a destination from the modal list without removing any pin", () => {
   expect(screen.getByRole("button", { name: "Cairo" }).className).not.toContain("is-active");
 });
 
+it("shows On request in the destinations modal for an unflagged zero rate", () => {
+  render(<TourDestinationsModal tour={{ ...tourStub, adult_price: 0, is_inquiry: false }} locale="en"
+    destinations={destinations} open onClose={() => {}} />);
+
+  expect(screen.getByText("On request")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Check availability" })).toBeVisible();
+  expect(screen.queryByText("$0.00")).not.toBeInTheDocument();
+});
+
 it("reveals the matching list row when a map pin is clicked and re-clicked, without scrolling on list selection", () => {
   const revealedRows: HTMLElement[] = [];
   const revealOptions: Array<ScrollIntoViewOptions | undefined> = [];

@@ -1,5 +1,6 @@
 import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
+import { Suspense } from "react";
 import type { ApiPage, Locale, PublicSiteSettings, TeamMember, Tour } from "@/types/api";
 import { CompanyAboutPage, CompanyContactPage } from "@/components/CompanyPages";
 import { HomeNeedHelpForm } from "@/components/HomeNeedHelpForm";
@@ -11,7 +12,7 @@ import { DiscoveryHero } from "@/components/DiscoveryHero";
 import { EmptyState } from "@/components/EmptyState";
 import { TourCard } from "@/components/TourCard";
 import { BlogCard } from "@/components/BlogCard";
-import { PlannerRequestFlow } from "@/components/CustomerFlows";
+import { MakeYourTripRequestFlow, PlannerRequestFlow } from "@/components/CustomerFlows";
 import { withLocale } from "@/lib/locales";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import { uiCopy } from "@/lib/ui-copy";
@@ -331,7 +332,13 @@ function PlannerPage({
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(page.content) }}
                 />
               )}
-              <PlannerRequestFlow route={route} locale={locale} />
+              {isCar ? (
+                <PlannerRequestFlow route="rent-car" locale={locale} />
+              ) : (
+                <Suspense fallback={null}>
+                  <MakeYourTripRequestFlow locale={locale} />
+                </Suspense>
+              )}
             </div>
 
             <aside className="planner-sidebar">

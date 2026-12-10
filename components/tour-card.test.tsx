@@ -21,6 +21,48 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it.each([
+  { variant: "frosted", amount: 0 },
+  { variant: "legacy", amount: 0 },
+  { variant: "frosted", amount: 1 },
+  { variant: "legacy", amount: 1 },
+] as const)("shows the API inquiry status on a $variant card with a USD $amount price", ({ variant, amount }) => {
+  render(<TourCard tour={{ title: "Synthetic inquiry tour", start_from: amount, adult_price: amount, is_inquiry: true }} variant={variant} />);
+
+  expect(screen.getByText("On request")).toBeVisible();
+  expect(screen.queryByText("Start From")).not.toBeInTheDocument();
+  expect(screen.queryByText(`$${amount.toFixed(2)}`)).not.toBeInTheDocument();
+});
+
+it("displays a one-dollar price when the API marks the tour as bookable", () => {
+  render(<TourCard tour={{ title: "Synthetic bookable tour", start_from: 1, adult_price: 1, is_inquiry: false }} />);
+
+  expect(screen.getByText("$1.00")).toBeVisible();
+  expect(screen.queryByText("On request")).not.toBeInTheDocument();
+});
+
+it.each([
+  { variant: "frosted", amount: 0, isInquiry: false },
+  { variant: "legacy", amount: "0.00", isInquiry: undefined },
+] as const)("shows an unflagged zero rate as On request on a $variant card", ({ variant, amount, isInquiry }) => {
+  render(<TourCard tour={{ title: "Synthetic zero-rate tour", start_from: amount, is_inquiry: isInquiry }} variant={variant} />);
+
+  expect(screen.getByText("On request")).toBeVisible();
+  expect(screen.queryByText("Start From")).not.toBeInTheDocument();
+  expect(screen.queryByText("$0.00")).not.toBeInTheDocument();
+});
+
+it("uses the localized inquiry status on related cards and keeps available prices", () => {
+  render(<RelatedTours locale="fr" tours={[
+    { id: 1, title: "Synthetic inquiry cruise", start_from: "0.00", is_inquiry: false },
+    { id: 2, title: "Synthetic priced cruise", start_from: 120, is_inquiry: false },
+  ]} />);
+
+  expect(screen.getByText("Sur demande")).toBeVisible();
+  expect(screen.getByText("$120.00")).toBeVisible();
+  expect(screen.queryByText("$0.00")).not.toBeInTheDocument();
+});
+
 describe("TourCard Special Offer Badge", () => {
   it.each([
     ["expired", "2030-01-01T11:59:59Z"],
@@ -147,11 +189,13 @@ describe("TourCard summary and variants", () => {
     expect(screen.getByText("$100.00")).toBeInTheDocument();
   });
 
-  it("links the localized frosted action directly to the localized tour route", () => {
-    render(<TourCard tour={{ title: "Sample circuit", slug: "sample" }} locale="fr" />);
-    const cta = screen.getByRole("link", { name: "Voir le circuit: Sample circuit" });
-    expect(cta).toHaveAttribute("href", "/fr/tour/sample");
-    expect(cta.parentElement?.closest("a")).toBeNull();
+  it("gives a frosted card one localized link and a separate wishlist action", () => {
+    render(<TourCard tour={{ id: 999, title: "Sample circuit", slug: "sample" }} locale="fr" />);
+    const link = screen.getByRole("link", { name: "Voir le circuit: Sample circuit" });
+    expect(screen.getAllByRole("link")).toEqual([link]);
+    expect(link).toHaveAttribute("href", "/fr/tour/sample");
+    expect(link).toContainElement(screen.getByRole("heading", { name: "Sample circuit" }));
+    expect(link).not.toContainElement(screen.getByRole("button"));
   });
 
   it("keeps related-tour base pricing even when the API contains an offer", () => {
@@ -159,6 +203,7 @@ describe("TourCard summary and variants", () => {
     expect(screen.getByText("$100.00")).toBeInTheDocument();
     expect(screen.queryByText("$80.00")).toBeNull();
     expect(screen.getByRole("link", { name: "View tour: Related sample" })).toHaveAttribute("href", "/tour/related");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Remove from wishlist" })).toHaveAttribute("aria-pressed", "true");
   });
 });

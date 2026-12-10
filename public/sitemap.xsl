@@ -7,17 +7,55 @@
                 exclude-result-prefixes="sitemap image xhtml">
     <xsl:output method="html" version="1.0" encoding="UTF-8" indent="yes"/>
     <xsl:strip-space elements="*"/>
+
     <xsl:template name="format-date">
         <xsl:param name="value"/>
+        <xsl:variable name="trimmed" select="normalize-space($value)"/>
         <xsl:choose>
-            <xsl:when test="string-length(normalize-space($value)) &gt;= 10">
-                <xsl:value-of select="substring($value, 1, 10)"/>
+            <xsl:when test="string-length($trimmed) &gt;= 10">
+                <xsl:variable name="year" select="substring($trimmed, 1, 4)"/>
+                <xsl:variable name="monthNum" select="substring($trimmed, 6, 2)"/>
+                <xsl:variable name="dayNum" select="number(substring($trimmed, 9, 2))"/>
+                <xsl:variable name="monthName">
+                    <xsl:choose>
+                        <xsl:when test="$monthNum = '01'">January</xsl:when>
+                        <xsl:when test="$monthNum = '02'">February</xsl:when>
+                        <xsl:when test="$monthNum = '03'">March</xsl:when>
+                        <xsl:when test="$monthNum = '04'">April</xsl:when>
+                        <xsl:when test="$monthNum = '05'">May</xsl:when>
+                        <xsl:when test="$monthNum = '06'">June</xsl:when>
+                        <xsl:when test="$monthNum = '07'">July</xsl:when>
+                        <xsl:when test="$monthNum = '08'">August</xsl:when>
+                        <xsl:when test="$monthNum = '09'">September</xsl:when>
+                        <xsl:when test="$monthNum = '10'">October</xsl:when>
+                        <xsl:when test="$monthNum = '11'">November</xsl:when>
+                        <xsl:when test="$monthNum = '12'">December</xsl:when>
+                        <xsl:otherwise><xsl:value-of select="$monthNum"/></xsl:otherwise>
+                    </xsl:choose>
+                </xsl:variable>
+                <span class="date-day">
+                    <xsl:value-of select="$monthName"/>
+                    <xsl:text> </xsl:text>
+                    <xsl:value-of select="$dayNum"/>
+                    <xsl:text>, </xsl:text>
+                    <xsl:value-of select="$year"/>
+                </span>
+                <xsl:if test="string-length($trimmed) &gt;= 16 and substring($trimmed, 11, 1) = 'T'">
+                    <span class="date-time">
+                        <xsl:value-of select="substring($trimmed, 12, 5)"/>
+                        <xsl:text> UTC</xsl:text>
+                    </span>
+                </xsl:if>
+            </xsl:when>
+            <xsl:when test="$trimmed != ''">
+                <span class="date-day"><xsl:value-of select="$trimmed"/></span>
             </xsl:when>
             <xsl:otherwise>
-                <xsl:value-of select="$value"/>
+                <span class="date-empty">&#8212;</span>
             </xsl:otherwise>
         </xsl:choose>
     </xsl:template>
+
     <xsl:template match="/">
         <html lang="en">
         <head>
@@ -25,32 +63,25 @@
             <meta name="viewport" content="width=device-width, initial-scale=1"/>
             <title>
                 <xsl:choose>
-                    <xsl:when test="/sitemap:sitemapindex">Sitemap Index</xsl:when>
-                    <xsl:otherwise>URL Sitemap</xsl:otherwise>
+                    <xsl:when test="/sitemap:sitemapindex">Sitemap - Sun Pyramids Tours</xsl:when>
+                    <xsl:otherwise>URL Sitemap - Sun Pyramids Tours</xsl:otherwise>
                 </xsl:choose>
             </title>
             <style>
                 :root {
-                    --navy: #1A3A3A;
-                    --navy-2: #0F2929;
-                    --navy-3: #2D5252;
-                    --bg: #F5F3EE;
-                    --sheet: #FFFFFF;
-                    --sheet-soft: #FAF8F3;
-                    --grid: #E5E2DB;
-                    --grid-strong: #D7D1C7;
-                    --text: #1A3A3A;
-                    --muted: #6F8084;
-                    --faint: #9AA8AB;
-                    --accent: #D9E7E5;
-                    --pill: #EDF3F2;
-                    --shadow-xl: 0 20px 50px rgba(17, 61, 72, 0.08);
-                    --shadow-sm: 0 4px 18px rgba(17, 61, 72, 0.05);
-                    --radius-lg: 24px;
-                    --radius-md: 16px;
-                    --radius-sm: 10px;
-                    --container: 1380px;
-                    --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+                    --primary: #163a96;
+                    --primary-hover: #0f2a70;
+                    --accent: #f7951d;
+                    --dark-banner: #0f141b;
+                    --dark-ink: #f2f4f7;
+                    --dark-muted: #d8dee9;
+                    --surface: #ffffff;
+                    --surface-alt: #f7f8fb;
+                    --row-hover: #eef3fc;
+                    --ink: #1d1f1f;
+                    --muted: #626971;
+                    --border: #eef0f4;
+                    --container: 1120px;
                 }
 
                 * { box-sizing: border-box; }
@@ -63,288 +94,346 @@
 
                 body {
                     margin: 0;
-                    color: var(--text);
-                    background:
-                        radial-gradient(circle at top left, rgba(17, 61, 72, 0.06), transparent 28%),
-                        linear-gradient(180deg, #FBFAF7 0%, var(--bg) 100%);
-                    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                    background: var(--surface);
+                    color: var(--ink);
+                    font-family: "Trip Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                    line-height: 1.5;
                 }
 
-                a { color: inherit; text-decoration: none; transition: all var(--transition); }
-                img { display: block; max-width: 100%; }
+                .container {
+                    width: min(var(--container), 100%);
+                    margin: 0 auto;
+                }
 
-                .app { min-height: 100vh; padding: 20px; }
-                .workspace { width: min(var(--container), 100%); margin: 0 auto; }
+                .banner {
+                    background: var(--dark-banner);
+                    border-top: 3px solid var(--accent);
+                    color: var(--dark-ink);
+                    padding: 36px 24px 34px;
+                }
 
-                .topbar {
-                    position: sticky; top: 12px; z-index: 60;
-                    display: grid; grid-template-columns: auto 1fr auto;
-                    align-items: center; gap: 16px;
-                    padding: 14px 18px;
-                    border: 1px solid rgba(17, 61, 72, 0.08);
-                    border-radius: 20px;
-                    background: rgba(255,255,255,0.82);
-                    backdrop-filter: blur(14px);
-                    -webkit-backdrop-filter: blur(14px);
-                    box-shadow: var(--shadow-sm);
+                .banner-head {
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    margin-bottom: 14px;
+                    flex-wrap: wrap;
+                }
+
+                .logo-wrap {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 5px 10px;
+                    border-radius: 8px;
+                    background: rgba(255, 255, 255, 0.96);
+                    flex: 0 0 auto;
+                }
+
+                .brand-logo {
+                    display: block;
+                    height: 30px;
+                    width: auto;
+                    object-fit: contain;
+                }
+
+                .banner h1 {
+                    margin: 0;
+                    font-size: 24px;
+                    font-weight: 700;
+                    line-height: 1.2;
+                    color: #ffffff;
+                    letter-spacing: -0.01em;
+                }
+
+                .banner p {
+                    margin: 0 0 10px;
+                    font-size: 13.5px;
+                    line-height: 1.65;
+                    color: var(--dark-muted);
+                }
+
+                .banner p:last-child {
+                    margin-bottom: 0;
+                }
+
+                .banner a {
+                    color: #ffffff;
+                    text-decoration: underline;
+                    text-underline-offset: 2px;
+                    font-weight: 500;
+                }
+
+                .banner a:hover {
+                    color: var(--accent);
+                }
+
+                .main {
+                    background: var(--surface);
+                    padding: 32px 24px 64px;
+                }
+
+                .section-head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    flex-wrap: wrap;
                     margin-bottom: 18px;
                 }
 
-                .brand { display: inline-flex; align-items: center; gap: 14px; min-width: 0; }
-                .brand-logo-wrap { width: 42px; height: 42px; border-radius: 12px; background: #fff; border: 1px solid var(--grid); display: grid; place-items: center; overflow: hidden; flex: 0 0 42px; }
-                .brand-logo { width: 28px; height: 28px; object-fit: contain; }
-                .brand-copy { display: grid; gap: 2px; }
-                .brand-label { color: var(--faint); font-size: 10px; line-height: 1; text-transform: uppercase; letter-spacing: 0.18em; font-weight: 700; }
-                .brand-title { color: var(--text); font-size: 16px; line-height: 1.2; font-weight: 700; }
-                .topbar-center { min-width: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-                .sheet-pill {
-                    display: inline-flex; align-items: center; gap: 8px;
-                    padding: 9px 12px; border-radius: 999px;
-                    background: var(--pill); border: 1px solid var(--grid);
-                    color: var(--navy); font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
-                }
-                .sheet-pill:before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--navy); }
-
-                .topbar-link {
-                    display: inline-flex; align-items: center; gap: 8px;
-                    padding: 10px 14px; border-radius: 12px;
-                    border: 1px solid var(--grid); background: #fff;
-                    color: var(--navy); font-size: 12px; font-weight: 700;
-                    text-transform: uppercase; letter-spacing: 0.06em;
-                }
-                .topbar-link:hover { background: var(--sheet-soft); transform: translateY(-1px); }
-
-                .sheet-frame {
-                    border: 1px solid rgba(17, 61, 72, 0.08);
-                    border-radius: 26px; overflow: hidden;
-                    background: rgba(255,255,255,0.76);
-                    box-shadow: var(--shadow-xl);
-                }
-
-                .sheet-toolbar {
-                    display: grid; grid-template-columns: minmax(0, 1fr) auto;
-                    gap: 16px; align-items: center;
-                    padding: 18px 22px;
-                    border-bottom: 1px solid var(--grid);
-                    background: linear-gradient(180deg, rgba(255,255,255,0.94), rgba(250,248,243,0.92));
-                }
-                .sheet-toolbar-main { display: grid; gap: 10px; min-width: 0; }
-                .sheet-path { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--faint); font-size: 11px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; }
-                .sheet-path .sep { color: #C8C2B7; }
-                .sheet-title-row { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
-                .sheet-title { margin: 0; color: var(--text); font-size: 26px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
-                .sheet-subtitle { color: var(--muted); font-size: 13px; line-height: 1.6; }
-                .meta-group { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-                .meta-chip { display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--grid); color: var(--navy); font-size: 12px; font-weight: 700; }
-                .meta-chip .key { color: var(--faint); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; }
-                .meta-chip .value { color: var(--navy); }
-
-                .sheet-grid { overflow-x: auto; background: linear-gradient(180deg, rgba(255,255,255,0.80), rgba(255,255,255,0.92)); }
-
-                table { width: 100%; min-width: 980px; border-collapse: separate; border-spacing: 0; }
-                thead th { position: sticky; top: 0; z-index: 3; text-align: left; padding: 14px 16px; background: rgba(244, 240, 233, 0.96); color: var(--navy); border-bottom: 1px solid var(--grid-strong); border-right: 1px solid var(--grid); font-size: 11px; font-weight: 800; letter-spacing: 0.10em; text-transform: uppercase; white-space: nowrap; }
-                thead th:last-child { border-right: 0; }
-                tbody td { padding: 14px 16px; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); background: rgba(255,255,255,0.72); color: var(--muted); font-size: 13px; line-height: 1.55; vertical-align: middle; }
-                tbody td:last-child { border-right: 0; }
-                tbody tr:nth-child(even) td { background: rgba(250,248,243,0.78); }
-                tbody tr:hover td { background: #F3F8F7; }
-
-                .cell-index { width: 74px; color: var(--faint); font-weight: 700; text-align: right; background: linear-gradient(180deg, rgba(244,240,233,0.92), rgba(250,248,243,0.92)); }
-                thead .cell-index { background: rgba(235, 230, 220, 0.98); }
-                .cell-url { min-width: 460px; }
-                .url-link { display: inline-block; color: var(--navy); font-size: 13px; font-weight: 600; line-height: 1.6; word-break: break-word; }
-                .url-link:hover { color: var(--navy-2); }
-                .cell-date, .cell-priority, .cell-count { white-space: nowrap; }
-                .cell-date { color: var(--navy-3); font-variant-numeric: tabular-nums; }
-
-                .priority-badge, .count-badge {
-                    display: inline-flex; align-items: center; justify-content: center;
-                    min-height: 30px; padding: 0 10px; border-radius: 999px;
-                    font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
-                    text-transform: uppercase; border: 1px solid transparent;
-                }
-                .priority-badge { min-width: 72px; background: #E9F1F0; border-color: #D7E6E3; color: var(--navy); }
-                .count-badge { min-width: 76px; background: #F4F1EA; border-color: #E5DED2; color: var(--navy); }
-
-                .open-link { display: inline-flex; align-items: center; gap: 8px; color: var(--navy); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-                .open-link:after { content: "→"; }
-
-                .sheet-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--grid); background: rgba(250,248,243,0.92); color: var(--muted); font-size: 12px; }
-                .footer-left, .footer-right { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-                @media (max-width: 900px) { .topbar { grid-template-columns: 1fr; align-items: stretch; } .sheet-toolbar { grid-template-columns: 1fr; } .meta-group { justify-content: flex-start; } }
-                @media (max-width: 767px) { .app { padding: 12px; } .topbar { top: 8px; padding: 12px; border-radius: 16px; } .sheet-frame { border-radius: 18px; } .sheet-toolbar { padding: 14px; } .sheet-title { font-size: 22px; } table { min-width: 760px; } thead th, tbody td { padding: 12px; } }
-
-                .hreflang-list {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 4px;
-                }
-                .hreflang-tag {
-                    display: inline-block;
-                    padding: 2px 7px;
-                    border-radius: 5px;
-                    background: #E9F1F0;
-                    color: var(--navy);
-                    font-size: 10px;
+                .section-head h2 {
+                    margin: 0;
+                    font-size: 16px;
                     font-weight: 700;
-                    letter-spacing: 0.04em;
-                    text-transform: uppercase;
+                    color: var(--ink);
+                }
+
+                .back-link {
+                    color: var(--primary);
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    text-decoration: underline;
+                    text-underline-offset: 2px;
+                }
+
+                .back-link:hover {
+                    color: var(--primary-hover);
+                }
+
+                .table-wrap {
+                    width: 100%;
+                    overflow-x: auto;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                }
+
+                thead th {
+                    background: var(--surface);
+                    color: var(--ink);
+                    font-size: 14px;
+                    font-weight: 700;
+                    text-align: left;
+                    padding: 12px 16px 14px;
+                    white-space: nowrap;
+                }
+
+                tbody td {
+                    padding: 15px 16px;
+                    font-size: 13.5px;
+                    color: var(--ink);
+                    vertical-align: middle;
+                    border-bottom: 1px solid var(--border);
+                }
+
+                tbody tr:nth-child(odd) td {
+                    background: var(--surface-alt);
+                }
+
+                tbody tr:nth-child(even) td {
+                    background: var(--surface);
+                }
+
+                tbody tr:hover td {
+                    background: var(--row-hover);
+                }
+
+                .col-url {
+                    min-width: 340px;
+                }
+
+                .col-num {
+                    width: 120px;
+                    white-space: nowrap;
+                    font-variant-numeric: tabular-nums;
+                }
+
+                .col-date {
+                    width: 190px;
+                    white-space: nowrap;
+                }
+
+                .url-link {
+                    color: var(--primary);
+                    text-decoration: underline;
+                    text-underline-offset: 2px;
+                    word-break: break-word;
+                }
+
+                .url-link:hover {
+                    color: var(--primary-hover);
+                }
+
+                .date-day {
+                    display: block;
+                    color: var(--ink);
+                    font-size: 13px;
+                    line-height: 1.45;
+                    white-space: nowrap;
+                }
+
+                .date-time {
+                    display: block;
+                    color: var(--muted);
+                    font-size: 12px;
+                    line-height: 1.4;
+                    white-space: nowrap;
+                    font-variant-numeric: tabular-nums;
+                }
+
+                .date-empty {
+                    color: var(--muted);
+                }
+
+                @media (max-width: 720px) {
+                    .banner {
+                        padding: 26px 16px 24px;
+                    }
+
+                    .main {
+                        padding: 24px 16px 48px;
+                    }
+
+                    .banner h1 {
+                        font-size: 21px;
+                    }
+
+                    thead th,
+                    tbody td {
+                        padding: 12px 10px;
+                        font-size: 13px;
+                    }
+
+                    .col-url {
+                        min-width: 240px;
+                    }
+
+                    .col-num {
+                        width: auto;
+                    }
+
+                    .col-date {
+                        width: auto;
+                    }
                 }
             </style>
         </head>
         <body>
-        <div class="app">
-            <div class="workspace">
-                <div class="topbar">
-                    <div class="brand">
-                        <div class="brand-logo-wrap">
-                            <img class="brand-logo" src="https://sunpyramidstours.com/_ipx/_/images/logo.png" alt="Sun Pyramids Tours"/>
-                        </div>
-                        <div class="brand-copy">
-                            <div class="brand-label">XML Sitemap</div>
-                            <div class="brand-title">Sun Pyramids Tours</div>
-                        </div>
-                    </div>
-                    <div class="topbar-center"></div>
-                    <xsl:choose>
-                        <xsl:when test="/sitemap:sitemapindex">
-                            <a href="sitemap.xml" class="topbar-link">Sitemap Index</a>
-                        </xsl:when>
-                        <xsl:otherwise>
-                            <a href="sitemap.xml" class="topbar-link">Sitemap Index</a>
-                        </xsl:otherwise>
-                    </xsl:choose>
-                </div>
-                <div class="sheet-frame">
-                    <div class="sheet-toolbar">
-                        <div class="sheet-toolbar-main">
-                            <div class="sheet-path">
-                                <span>Workspace</span>
-                                <span class="sep">/</span>
-                                <span>Sitemaps</span>
-                                <span class="sep">/</span>
-                                <span>Grid</span>
-                            </div>
-                            <div class="sheet-title-row">
-                                <h1 class="sheet-title">
-                                    <xsl:choose>
-                                        <xsl:when test="/sitemap:sitemapindex">Sitemap Index</xsl:when>
-                                        <xsl:otherwise>URL Sitemap</xsl:otherwise>
-                                    </xsl:choose>
-                                </h1>
-                            </div>
-                            <div class="sheet-subtitle">
-                                <xsl:choose>
-                                    <xsl:when test="/sitemap:sitemapindex">Sitemap index pointing to sub-sitemaps.</xsl:when>
-                                    <xsl:otherwise>Spreadsheet-style registry of canonical URLs, last modification dates, and language alternates.</xsl:otherwise>
-                                </xsl:choose>
-                            </div>
-                        </div>
-                        <div class="meta-group">
+            <header class="banner">
+                <div class="container">
+                    <div class="banner-head">
+                        <span class="logo-wrap">
+                            <img class="brand-logo" src="/images/logo.webp" alt="Sun Pyramids Tours"/>
+                        </span>
+                        <h1>
                             <xsl:choose>
-                                <xsl:when test="/sitemap:sitemapindex">
-                                    <div class="meta-chip">
-                                        <span class="key">Sub-Sitemaps</span>
-                                        <span class="value"><xsl:value-of select="count(/sitemap:sitemapindex/sitemap:sitemap)"/></span>
-                                    </div>
-                                </xsl:when>
-                                <xsl:otherwise>
-                                    <div class="meta-chip">
-                                        <span class="key">Rows</span>
-                                        <span class="value"><xsl:value-of select="count(/sitemap:urlset/sitemap:url)"/></span>
-                                    </div>
-                                </xsl:otherwise>
+                                <xsl:when test="/sitemap:sitemapindex">Sitemap</xsl:when>
+                                <xsl:otherwise>URL Sitemap</xsl:otherwise>
                             </xsl:choose>
-                            <div class="meta-chip">
-                                <span class="key">Mode</span>
-                                <span class="value">XML</span>
-                            </div>
-                        </div>
+                        </h1>
                     </div>
-                    <div class="sheet-grid">
+                    <p>
+                        Generated by <a href="/">Sun Pyramids Tours</a>, this is an XML Sitemap, meant to be consumed by search engines like Google or Bing.
+                    </p>
+                    <p>
+                        You can find more information about XML Sitemaps at <a href="https://www.sitemaps.org/" target="_blank" rel="noopener noreferrer">sitemaps.org</a>.
+                    </p>
+                    <p>
+                        <xsl:choose>
+                            <xsl:when test="/sitemap:sitemapindex">
+                                This sitemap index contains <xsl:value-of select="count(/sitemap:sitemapindex/sitemap:sitemap)"/> sitemaps.
+                            </xsl:when>
+                            <xsl:otherwise>
+                                This XML Sitemap contains <xsl:value-of select="count(/sitemap:urlset/sitemap:url)"/> URLs.
+                            </xsl:otherwise>
+                        </xsl:choose>
+                    </p>
+                </div>
+            </header>
+
+            <main class="main">
+                <div class="container">
+                    <div class="section-head">
+                        <h2>
+                            <xsl:choose>
+                                <xsl:when test="/sitemap:sitemapindex">Sitemap Index</xsl:when>
+                                <xsl:otherwise>URL Sitemap</xsl:otherwise>
+                            </xsl:choose>
+                        </h2>
+                        <xsl:if test="not(/sitemap:sitemapindex)">
+                            <a class="back-link" href="/sitemap.xml">&#8592; Sitemap Index</a>
+                        </xsl:if>
+                    </div>
+
+                    <div class="table-wrap">
                         <xsl:choose>
                             <xsl:when test="/sitemap:sitemapindex">
                                 <table>
                                     <thead>
-                                    <tr>
-                                        <th class="cell-index">#</th>
-                                        <th>Sitemap</th>
-                                        <th>Last Modified</th>
-                                    </tr>
+                                        <tr>
+                                            <th class="col-url">URL</th>
+                                            <th class="col-date">Last Updated</th>
+                                        </tr>
                                     </thead>
                                     <tbody>
-                                    <xsl:for-each select="/sitemap:sitemapindex/sitemap:sitemap">
-                                        <tr>
-                                            <td class="cell-index"><xsl:value-of select="position()"/></td>
-                                            <td class="cell-url">
-                                                <a class="url-link" href="{sitemap:loc}"><xsl:value-of select="sitemap:loc"/></a>
-                                            </td>
-                                            <td class="cell-date">
-                                                <xsl:call-template name="format-date">
-                                                    <xsl:with-param name="value" select="sitemap:lastmod"/>
-                                                </xsl:call-template>
-                                            </td>
-                                        </tr>
-                                    </xsl:for-each>
+                                        <xsl:for-each select="/sitemap:sitemapindex/sitemap:sitemap">
+                                            <tr>
+                                                <td class="col-url">
+                                                    <a class="url-link" href="{sitemap:loc}">
+                                                        <xsl:value-of select="sitemap:loc"/>
+                                                    </a>
+                                                </td>
+                                                <td class="col-date">
+                                                    <xsl:call-template name="format-date">
+                                                        <xsl:with-param name="value" select="sitemap:lastmod"/>
+                                                    </xsl:call-template>
+                                                </td>
+                                            </tr>
+                                        </xsl:for-each>
                                     </tbody>
                                 </table>
                             </xsl:when>
                             <xsl:otherwise>
                                 <table>
                                     <thead>
-                                    <tr>
-                                        <th class="cell-index">#</th>
-                                        <th>URL</th>
-                                        <th>Last Modified</th>
-                                        <th>Alternates</th>
-                                        <th>Image</th>
-                                    </tr>
+                                        <tr>
+                                            <th class="col-url">URL</th>
+                                            <th class="col-num">Images</th>
+                                            <th class="col-num">Alternates</th>
+                                            <th class="col-date">Last Updated</th>
+                                        </tr>
                                     </thead>
                                     <tbody>
-                                    <xsl:for-each select="/sitemap:urlset/sitemap:url">
-                                        <tr>
-                                            <td class="cell-index"><xsl:value-of select="position()"/></td>
-                                            <td class="cell-url">
-                                                <a class="url-link" href="{sitemap:loc}"><xsl:value-of select="sitemap:loc"/></a>
-                                            </td>
-                                            <td class="cell-date">
-                                                <xsl:choose>
-                                                    <xsl:when test="normalize-space(sitemap:lastmod) != ''">
-                                                        <xsl:call-template name="format-date">
-                                                            <xsl:with-param name="value" select="sitemap:lastmod"/>
-                                                        </xsl:call-template>
-                                                    </xsl:when>
-                                                    <xsl:otherwise>—</xsl:otherwise>
-                                                </xsl:choose>
-                                            </td>
-                                            <td class="cell-count">
-                                                <span class="count-badge">
-                                                    <xsl:value-of select="count(xhtml:link)"/>
-                                                </span>
-                                            </td>
-                                            <td class="cell-count">
-                                                <span class="count-badge">
+                                        <xsl:for-each select="/sitemap:urlset/sitemap:url">
+                                            <tr>
+                                                <td class="col-url">
+                                                    <a class="url-link" href="{sitemap:loc}">
+                                                        <xsl:value-of select="sitemap:loc"/>
+                                                    </a>
+                                                </td>
+                                                <td class="col-num">
                                                     <xsl:value-of select="count(image:image)"/>
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    </xsl:for-each>
+                                                </td>
+                                                <td class="col-num">
+                                                    <xsl:value-of select="count(xhtml:link)"/>
+                                                </td>
+                                                <td class="col-date">
+                                                    <xsl:call-template name="format-date">
+                                                        <xsl:with-param name="value" select="sitemap:lastmod"/>
+                                                    </xsl:call-template>
+                                                </td>
+                                            </tr>
+                                        </xsl:for-each>
                                     </tbody>
                                 </table>
                             </xsl:otherwise>
                         </xsl:choose>
                     </div>
-                    <div class="sheet-footer">
-                        <div class="footer-left"></div>
-                        <div class="footer-right">
-                            <div>Grid sheet active</div>
-                        </div>
-                    </div>
                 </div>
-            </div>
-        </div>
+            </main>
         </body>
         </html>
     </xsl:template>

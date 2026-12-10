@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { useState } from "react";
 import { TourBookingCard } from "@/components/tour/TourBookingCard";
 import { CartFlow } from "@/components/CustomerFlows";
+import { bookingCopy } from "@/lib/booking-copy";
 import { API_BASE } from "@/lib/config";
 import type { Locale, Tour } from "@/types/api";
 
@@ -146,8 +147,54 @@ it("does not submit an append request without a booking date", async () => {
 
   expect(fetchSpy).not.toHaveBeenCalled();
   expect(router.push).not.toHaveBeenCalled();
-  expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Please try again.");
+
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("Please select a date to continue.");
+  expect(alert).not.toHaveTextContent("Something went wrong. Please try again.");
+
+  const dateInput = screen.getByPlaceholderText("Select date");
+  expect(dateInput).toHaveAttribute("aria-invalid", "true");
+  expect(dateInput).toHaveAttribute("aria-describedby", alert.id);
+  expect(dateInput).toHaveFocus();
+
+  expect(container.querySelector(".tour-booking-step.is-invalid")).not.toBeNull();
+  expect(container.querySelector(".tour-field.is-invalid")).not.toBeNull();
+  expect(container.querySelector(".flowbite-datepicker-input-wrapper.is-invalid")).not.toBeNull();
   expect(within(container.querySelector(".tour-booking-form")!).getByRole("button", { name: /Book now/ })).toBeEnabled();
+
+  // Choosing a valid date clears the inline error immediately.
+  selectCalendarDay(container, "1");
+
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(dateInput).not.toHaveAttribute("aria-invalid");
+  expect(container.querySelector(".tour-booking-step.is-invalid")).toBeNull();
+  expect(container.querySelector(".tour-field.is-invalid")).toBeNull();
+  expect(container.querySelector(".flowbite-datepicker-input-wrapper.is-invalid")).toBeNull();
+});
+
+it.each([
+  "en",
+  "fr",
+  "de",
+  "it",
+  "pt",
+  "es",
+  "zh",
+] as const)("shows the required-date message inline in %s", (locale) => {
+  const fetchSpy = vi.fn();
+  vi.stubGlobal("fetch", fetchSpy);
+  const { container } = renderBooking(cartTour, locale);
+
+  fireEvent.click(container.querySelector<HTMLButtonElement>(".tour-booking-form button[type=submit]")!);
+
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent(bookingCopy(locale).dateRequired);
+
+  const dateInput = container.querySelector<HTMLInputElement>(".flowbite-datepicker-native-input")!;
+  expect(dateInput).toHaveAttribute("aria-invalid", "true");
+  expect(dateInput).toHaveAttribute("aria-describedby", alert.id);
+  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(router.push).not.toHaveBeenCalled();
 });
 
 it("does not submit an append request for a day outside the tour calendar", async () => {
@@ -293,7 +340,7 @@ it("renders the append outcome in the real CartFlow from the server list respons
 
   expect(await screen.findAllByText("Synthetic add-to-cart tour")).not.toHaveLength(0);
   expect(screen.getAllByText(/2030-01-01/).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/2 Adults, 1 Children, 1 Infants/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/2 Adults, 1 Child, 1 Infant/)).toHaveLength(2);
   expect(screen.getByText(/Synthetic transfer add-on/)).toBeInTheDocument();
   expect(screen.getAllByText("$325.00").length).toBeGreaterThan(0);
   expect(screen.getByText("Subtotal")).toBeInTheDocument();

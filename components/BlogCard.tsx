@@ -12,7 +12,7 @@ export function BlogCard({ blog, locale = "en", variant = "default", className =
     <article className={`blog-card${variant === "listing" ? " blog-card-listing" : ""}${className ? ` ${className}` : ""}`}>
       <Link href={withLocale(`/blog/${slug}`, locale)}>
         <div className="blog-card-media">
-          <Image src={image} alt={title} fill sizes={imageSizes} />
+          <Image src={image} alt="" fill sizes={imageSizes} />
         </div>
         <div className="blog-card-body">
           {variant === "listing" && blog.categories?.length ? (

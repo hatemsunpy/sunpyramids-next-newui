@@ -417,6 +417,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.75rem;
       background-color: var(--spt-surface-soft);
       border-top: 1px solid var(--spt-border);
       padding: 0.65rem 1.25rem;
@@ -424,24 +426,58 @@
       .btn-toggle-editor {
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
-        background: none;
-        border: none;
+        gap: 0.45rem;
+        min-height: 38px;
+        padding: 0.45rem 0.85rem;
+        background-color: var(--spt-surface);
+        border: 1px solid color-mix(in srgb, var(--spt-link) 28%, var(--spt-border));
+        border-radius: 8px;
         font-size: 0.85rem;
-        font-weight: 600;
+        font-weight: 700;
+        line-height: 1.2;
         color: var(--spt-link);
         cursor: pointer;
-        padding: 0.3rem 0;
+        touch-action: manipulation;
+        transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+
+        @media (max-width: 640px) {
+          min-height: 44px;
+        }
 
         &:hover {
-          color: var(--spt-link);
-          text-decoration: underline;
+          background-color: var(--spt-anchor-soft);
+          border-color: var(--spt-link);
+          text-decoration: none;
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--spt-focus);
+          outline-offset: 2px;
+        }
+
+        &.is-open,
+        &[aria-expanded="true"] {
+          background-color: var(--spt-anchor-soft);
+          border-color: var(--spt-link);
+          box-shadow: 0 0 0 1px color-mix(in srgb, var(--spt-link) 25%, transparent);
+        }
+
+        .editor-trigger-icon {
+          flex-shrink: 0;
         }
 
         .chevron-icon {
+          flex-shrink: 0;
           transition: transform 200ms ease;
           &.is-open {
             transform: rotate(180deg);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+          .chevron-icon {
+            transition: none;
           }
         }
       }
@@ -489,6 +525,11 @@
       display: flex;
       align-items: center;
       gap: 0.4rem;
+
+      .editor-title-icon {
+        color: var(--spt-link);
+        flex-shrink: 0;
+      }
     }
 
     .editor-grid {
@@ -862,6 +903,29 @@
       }
     }
 
+    .checkout-payment-notice {
+      padding: 1rem;
+      border: 1px solid var(--spt-border);
+      border-radius: 8px;
+      background: var(--spt-surface);
+      color: var(--spt-ink);
+
+      p {
+        margin: 0 0 0.75rem;
+      }
+
+      a:not(:hover) {
+        color: var(--spt-link);
+        border-color: currentColor;
+      }
+
+      .checkout-notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+    }
+
     .checkout-error-banner {
       background-color: #fee2e2;
       border: 1px solid #fca5a5;
@@ -1019,6 +1083,19 @@
       background-color: var(--spt-surface-soft);
       border-top: 1px solid var(--spt-border);
       border-bottom: 1px solid var(--spt-border);
+
+      .coupon-sign-in {
+        margin: 0;
+        color: var(--spt-ink);
+        font-size: 0.85rem;
+
+        a {
+          color: var(--spt-link);
+          font-weight: 700;
+          text-decoration: underline;
+          text-underline-offset: 0.15em;
+        }
+      }
 
       .coupon-input-group {
         display: flex;
@@ -1384,6 +1461,10 @@
     }
   }
 
+  .cart-item-card .cart-item-actions-bar .btn-toggle-editor {
+    border-color: color-mix(in srgb, var(--spt-link) 35%, var(--spt-border));
+  }
+
   // Coupon area in checkout & cart
   .summary-coupon-area {
     background-color: var(--spt-surface-soft);
@@ -1405,8 +1486,74 @@
   }
 }
 
+// -----------------------------------------------------------------------------
+// Inline validation states (checkout + cart tour editor). Theme-independent:
+// --spt-danger-text resolves per light/dark token set.
+// -----------------------------------------------------------------------------
+.site-shell-v2,
+:root[data-theme="dark"] .site-shell-v2 {
+  .checkout-section-card .form-group.is-invalid {
+    > label {
+      color: var(--spt-danger-text);
+    }
+
+    > input:not([type="radio"]),
+    > textarea,
+    .phone-country-input {
+      border-color: var(--spt-danger-text);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 18%, transparent);
+
+      &:focus,
+      &:focus-within {
+        border-color: var(--spt-danger-text);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 24%, transparent);
+      }
+    }
+  }
+
+  .cart-editor-panel .editor-field.is-invalid {
+    > label {
+      color: var(--spt-danger-text);
+    }
+
+    input[type="number"] {
+      border-color: var(--spt-danger-text);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 18%, transparent);
+
+      &:focus {
+        border-color: var(--spt-danger-text);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 24%, transparent);
+      }
+    }
+  }
+
+  .payment-methods-stack.is-invalid .payment-method-card {
+    border-color: var(--spt-danger-text);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--spt-danger-text) 40%, transparent);
+  }
+}
+
 @keyframes sptSpin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+// General contact form inline errors (contact page, events, custom itinerary).
+.form-field.is-invalid {
+  > input,
+  > textarea,
+  > select {
+    border-color: var(--spt-danger-text);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 18%, transparent);
+
+    &:focus {
+      border-color: var(--spt-danger-text);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 24%, transparent);
+    }
+  }
+
+  > label {
+    color: var(--spt-danger-text);
   }
 }

@@ -22,17 +22,20 @@ import { uiCopy } from "@/lib/ui-copy";
 import type { Locale } from "@/types/api";
 import styles from "@/styles/destinations-directory.module.scss";
 
+// Accent-insensitive comparison keeps redundant single-word labels like "Egypte" / "Égypte" from repeating as descriptions.
+function comparableLabel(value: string, locale: Locale): string {
+  return value
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase(locale);
+}
+
 // Region chips group the directory's navigation links without changing Laravel taxonomy.
 const regions = {
   egypt: "africa", jordan: "middleEast", morocco: "africa", tunisia: "africa",
   turkey: "europe", greece: "europe", tanzania: "africa",
 } satisfies Record<(typeof DESTINATION_DIRECTORY_LINKS)[number][1], DestinationRegion>;
-
-// Captions describe the site's editorial photographs when a country has no CMS image.
-const photoCaptions = {
-  egypt: "Giza", jordan: "Petra", morocco: "Chefchaouen", tunisia: "El Jem",
-  turkey: "İstanbul", greece: "Acropolis of Athens", tanzania: "Serengeti National Park",
-} satisfies Record<(typeof DESTINATION_DIRECTORY_LINKS)[number][1], string>;
 
 export async function DestinationsDirectory({ locale }: { locale: Locale }) {
   const [page, destinations, settings] = await Promise.all([
@@ -48,12 +51,12 @@ export async function DestinationsDirectory({ locale }: { locale: Locale }) {
   const banner = page.banner || mobileBanner || "/images/mainBanner.webp";
   const cards: DestinationCatalogItem[] = DESTINATION_DIRECTORY_LINKS.map(([label, slug]) => {
     const destination = (slug === "jordan" ? destinations.get(jordanDestinationSlug) : undefined) ?? destinations.get(slug);
-    const name = destination?.title || destination?.name || copy[label];
+    const name = journeyExcerpt(destination?.title || destination?.name || "") || copy[label];
     const dashboardPhoto = destination?.featured_image?.trim() || destination?.banner?.trim() || destination?.gallery?.find((image) => image.trim())?.trim();
     const photo = dashboardPhoto || countryDestinationPreviewPhoto(slug);
     const description = journeyExcerpt(destination?.short_description || destination?.description || "");
-    const hasDescription = description && description.toLocaleLowerCase(locale) !== name.trim().toLocaleLowerCase(locale);
-    const caption = !hasDescription && !dashboardPhoto ? photoCaptions[slug] : undefined;
+    const hasDescription = Boolean(description && comparableLabel(description, locale) !== comparableLabel(name, locale));
+    const caption = !hasDescription && !dashboardPhoto ? details.photoCaptions[slug] : undefined;
     const featured = slug === "egypt";
     const region = regions[slug];
     return {

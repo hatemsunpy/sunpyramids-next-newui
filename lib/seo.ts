@@ -40,6 +40,16 @@ const VALID_TWITTER_CARDS = new Set<TwitterCard>([
   "player",
 ]);
 
+const DEFAULT_META_DESCRIPTION: Record<Locale, string> = {
+  en: "Sun Pyramids Tours offers Egypt tours, Nile cruises, day tours, and vacation packages.",
+  fr: "Sun Pyramids Tours propose des circuits en Égypte, des croisières sur le Nil, des excursions d’une journée et des séjours.",
+  de: "Sun Pyramids Tours bietet Ägypten-Rundreisen, Nilkreuzfahrten, Tagesausflüge und Reisepakete.",
+  it: "Sun Pyramids Tours offre tour in Egitto, crociere sul Nilo, escursioni giornaliere e pacchetti vacanza.",
+  pt: "A Sun Pyramids Tours oferece passeios no Egito, cruzeiros no Nilo, passeios de um dia e pacotes de viagem.",
+  es: "Sun Pyramids Tours ofrece tours en Egipto, cruceros por el Nilo, excursiones de un día y paquetes vacacionales.",
+  zh: "Sun Pyramids Tours 提供埃及旅游行程、尼罗河游轮、一日游及度假套餐。",
+};
+
 const BRAND_NAME = "Sun Pyramids Tours";
 
 export const FRONTEND_ORIGIN =
@@ -79,11 +89,12 @@ export function metadataFromPage(
   const title = normalizeMetadataText(
     seo.meta_title || page?.title || page?.name || BRAND_NAME,
   );
-  const description = normalizeMetadataText(
-    seo.meta_description ||
-      page?.description ||
-      "Sun Pyramids Tours offers Egypt tours, Nile cruises, day tours, and vacation packages.",
-  );
+  const explicitMetaDescription = normalizeMetadataText(seo.meta_description);
+  const fallbackBodyDescription = normalizeMetadataText(page?.description);
+  const description =
+    explicitMetaDescription ||
+    (fallbackBodyDescription ? truncateFallbackDescription(fallbackBodyDescription, 155) : "") ||
+    (DEFAULT_META_DESCRIPTION[locale] ?? DEFAULT_META_DESCRIPTION.en);
   const canonical = normalizeCanonical(seo.canonical, path);
   const barePath = path === "/" ? "/" : path.replace(/^\/(fr|de|it|pt|es|zh)/, "") || "/";
 
@@ -210,4 +221,13 @@ function normalizeCanonical(canonical: string | null | undefined, path: string) 
   } catch {
     return publicUrl(path);
   }
+}
+
+function truncateFallbackDescription(text: string, maxLength = 155): string {
+  if (text.length <= maxLength) return text;
+  const slice = text.slice(0, maxLength - 1);
+  const lastSpace = slice.lastIndexOf(" ");
+  const bounded =
+    lastSpace > Math.floor(maxLength * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return `${bounded.replace(/[,;:\-–—.\s]+$/, "")}…`;
 }

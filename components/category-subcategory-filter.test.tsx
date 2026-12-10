@@ -45,7 +45,7 @@ describe("CategorySubcategoryFilter", () => {
     const card = screen.getByRole("link", { name: "Sample journey" });
     expect(card.textContent).toContain("Discover history & culture and Jordan’s sights.");
     expect(card.querySelector("a")).toBeNull();
-    expect(card.getAttribute("href")).toBe("/egypt-tours/sample-journey");
+    expect(card.getAttribute("href")).toBe("/middle-east-tours/sample-journey");
   });
 
   it("renders null if no children categories", () => {
@@ -94,17 +94,17 @@ describe("CategorySubcategoryFilter", () => {
       <CategorySubcategoryFilter
         variant="journeys"
         childrenCategories={journeyChildren}
-        basePath="/egypt-tours/middle-east-tours"
+        basePath="/middle-east-tours"
         activeSub="egypt-jordan-turkey-tours"
       />
     );
 
-    expect(screen.getByRole("link", { name: "Egypt and Jordan Tour Packages" }).getAttribute("href")).toBe("/egypt-tours/egypt-and-jordan-tour-packages");
-    expect(screen.getByRole("link", { name: "Egypt and Turkey Tour Packages" }).getAttribute("href")).toBe("/egypt-tours/egypt-and-turkey-tour-packages");
-    expect(screen.getByRole("link", { name: "Egypt and Morocco Tour Packages" }).getAttribute("href")).toBe("/egypt-tours/egypt-and-morocco-tour-packages");
-    expect(screen.getByRole("link", { name: "Egypt and Tunisia Tour Packages" }).getAttribute("href")).toBe("/egypt-tours/egypt-and-tunisia-tour-packages");
+    expect(screen.getByRole("link", { name: "Egypt and Jordan Tour Packages" }).getAttribute("href")).toBe("/middle-east-tours/egypt-and-jordan-tour-packages");
+    expect(screen.getByRole("link", { name: "Egypt and Turkey Tour Packages" }).getAttribute("href")).toBe("/middle-east-tours/egypt-and-turkey-tour-packages");
+    expect(screen.getByRole("link", { name: "Egypt and Morocco Tour Packages" }).getAttribute("href")).toBe("/middle-east-tours/egypt-and-morocco-tour-packages");
+    expect(screen.getByRole("link", { name: "Egypt and Tunisia Tour Packages" }).getAttribute("href")).toBe("/middle-east-tours/egypt-and-tunisia-tour-packages");
     const triple = screen.getByRole("link", { name: "Egypt, Jordan and Turkey Tour Packages" });
-    expect(triple.getAttribute("href")).toBe("/egypt-tours/egypt-jordan-turkey-tours");
+    expect(triple.getAttribute("href")).toBe("/middle-east-tours/egypt-jordan-turkey-tours");
     expect(triple.textContent).toContain("Explore tours");
     expect(screen.queryByText("Selected · Clear selection")).toBeNull();
   });
@@ -114,14 +114,14 @@ describe("CategorySubcategoryFilter", () => {
       <CategorySubcategoryFilter
         variant="journeys"
         childrenCategories={journeyChildren}
-        basePath="/fr/egypt-tours/middle-east-tours"
+        basePath="/fr/middle-east-tours"
         locale="fr"
         activeSub="egypt-and-jordan-tour-packages"
       />
     );
 
-    expect(screen.getByRole("link", { name: "Egypt and Jordan Tour Packages" }).getAttribute("href")).toBe("/fr/egypt-tours/egypt-and-jordan-tour-packages");
-    expect(screen.getByRole("link", { name: "Egypt, Jordan and Turkey Tour Packages" }).getAttribute("href")).toBe("/fr/egypt-tours/egypt-jordan-turkey-tours");
+    expect(screen.getByRole("link", { name: "Egypt and Jordan Tour Packages" }).getAttribute("href")).toBe("/fr/middle-east-tours/egypt-and-jordan-tour-packages");
+    expect(screen.getByRole("link", { name: "Egypt, Jordan and Turkey Tour Packages" }).getAttribute("href")).toBe("/fr/middle-east-tours/egypt-jordan-turkey-tours");
   });
 
   it("moves the triple-country combination to the last journey card without reordering others", () => {
@@ -136,17 +136,17 @@ describe("CategorySubcategoryFilter", () => {
       <CategorySubcategoryFilter
         variant="journeys"
         childrenCategories={apiOrder}
-        basePath="/egypt-tours/middle-east-tours"
+        basePath="/middle-east-tours"
       />
     );
 
     const firstHrefs = journeyHrefs(container);
     expect(firstHrefs).toEqual([
-      "/egypt-tours/egypt-and-morocco-tour-packages",
-      "/egypt-tours/egypt-and-jordan-tour-packages",
-      "/egypt-tours/egypt-and-tunisia-tour-packages",
-      "/egypt-tours/egypt-and-turkey-tour-packages",
-      "/egypt-tours/egypt-jordan-turkey-tours",
+      "/middle-east-tours/egypt-and-morocco-tour-packages",
+      "/middle-east-tours/egypt-and-jordan-tour-packages",
+      "/middle-east-tours/egypt-and-tunisia-tour-packages",
+      "/middle-east-tours/egypt-and-turkey-tour-packages",
+      "/middle-east-tours/egypt-jordan-turkey-tours",
     ]);
     expect(apiOrder.map((child) => child.slug)).toEqual([
       "egypt-jordan-turkey-tours",
@@ -161,7 +161,7 @@ describe("CategorySubcategoryFilter", () => {
       <CategorySubcategoryFilter
         variant="journeys"
         childrenCategories={apiOrder}
-        basePath="/egypt-tours/middle-east-tours"
+        basePath="/middle-east-tours"
       />
     );
     expect(journeyHrefs(second.container)).toEqual(firstHrefs);
@@ -172,7 +172,7 @@ describe("CategorySubcategoryFilter", () => {
       <CategorySubcategoryFilter
         variant="journeys"
         childrenCategories={journeyChildren}
-        basePath="/egypt-tours/middle-east-tours"
+        basePath="/middle-east-tours"
         activeSub="egypt-jordan-turkey-tours"
       />
     );

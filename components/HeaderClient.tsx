@@ -8,8 +8,9 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import type { ApiList, ApiPage, Locale } from "@/types/api";
 import type { EgyptToursMenuChild } from "@/lib/egypt-tours-menu";
 import { apiGet } from "@/lib/client-api";
+import { useCartCount } from "@/lib/cart-list";
 import { DESTINATION_DIRECTORY_LINKS, countryDestinationHref, countryDestinationPreviewPhoto, destinationsPath, egyptDestinationPath, jordanDestinationSlug } from "@/lib/destination-links";
-import { multiCountryChildPath } from "@/components/multi-country/routes";
+import { multiCountryChildPath, multiCountryParentPath } from "@/components/multi-country/routes";
 import { stripLocale, withLocale } from "@/lib/locales";
 import { LanguageCurrencyModal, LanguageCurrencyTrigger } from "@/components/LanguageCurrencyModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -24,7 +25,7 @@ const tourLinks = [
   ["multiDays", "/egypt-tours/multi-days-tours"],
   ["nileCruises", "/egypt-tours/nile-cruises"],
   ["shoreExcursions", "/egypt-tours/shore-excursions"],
-  ["multiCountry", "/egypt-tours/middle-east-tours"],
+  ["multiCountry", multiCountryParentPath],
 ] as const;
 
 type TourLinkKey = (typeof tourLinks)[number][0];
@@ -677,6 +678,10 @@ export function HeaderClient({
   const currentThemeLabels = themeLabels[locale];
   const home: Record<string, string> = labels;
   const pathname = usePathname();
+  const cartCount = useCartCount(locale);
+  const cartCountText = cartCount ? cartCount.toLocaleString(locale) : null;
+  const cartLabel = cartCountText ? `${copy.cart} (${cartCountText})` : copy.cart;
+  const cartBadge = cartCountText ? <span className="header-cart-count" aria-hidden="true">{cartCountText}</span> : null;
   const [menuOpen, setMenuOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [isTop, setIsTop] = useState(true);
@@ -889,7 +894,7 @@ export function HeaderClient({
             }}><SearchIcon /></button>
             <LanguageCurrencyTrigger locale={locale} onClick={openLangModal} />
             <ThemeToggle className="header-theme-toggle" labels={currentThemeLabels} />
-            <Link className="circle-action cart-action" href={withLocale("/cart", locale)} aria-label={copy.cart}><CartIcon /></Link>
+            <Link className="circle-action cart-action" href={withLocale("/cart", locale)} aria-label={cartLabel}><CartIcon />{cartBadge}</Link>
             <Link className="signin-action" href={withLocale("/auth/sign-in", locale)}>{copy.signIn}</Link>
             <button aria-controls="mobile-navigation" aria-expanded={menuOpen} aria-label={navigation.openMenu} className="circle-action menu-action" onClick={(event) => {
               drawerTriggerRef.current = event.currentTarget;
@@ -932,7 +937,7 @@ export function HeaderClient({
             <div className="mobile-drawer-utilities">
               <ThemeToggle labels={currentThemeLabels} withLabel />
               <LanguageCurrencyTrigger locale={locale} onClick={() => { closeMenu(); openLangModal(); }} />
-              <Link href={withLocale("/cart", locale)} onClick={closeMenu}><CartIcon /><span>{copy.cart}</span></Link>
+              <Link href={withLocale("/cart", locale)} onClick={closeMenu} aria-label={cartLabel}><CartIcon /><span>{copy.cart}</span>{cartBadge}</Link>
               <Link href={withLocale("/auth/sign-in", locale)} onClick={closeMenu}><span>{copy.signIn}</span><ArrowIcon /></Link>
             </div>
             <div className="mobile-drawer-actions">

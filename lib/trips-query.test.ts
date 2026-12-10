@@ -376,3 +376,109 @@ describe("tripsRequest explicit main recursive expansion — root plus all desce
       .toBe(`${BASE}&${CAT(1)}&${CAT(13)}&${CAT(23)}&${CAT(99)}`);
   });
 });
+
+describe("tripsRequest — adult_price range filters", () => {
+  it("min_price and max_price append Laravel gteq/lteq filters, exclude inquiry tours, and echo bounds", () => {
+    const r = tripsRequest({ min_price: "100", max_price: "300" }, taxonomy);
+    expect(r.endpoint).toBe(`${BASE}&adult_price=gteq%3A%3A100&adult_price=lteq%3A%3A300&is_inquiry=0`);
+    expect(r.minPrice).toBe(100);
+    expect(r.maxPrice).toBe(300);
+  });
+
+  it("supports single lower or upper bound independently while excluding inquiry and zero-priced tours", () => {
+    const minOnly = tripsRequest({ min_price: "250" }, taxonomy);
+    expect(minOnly.endpoint).toBe(`${BASE}&adult_price=gteq%3A%3A250&is_inquiry=0`);
+    expect(minOnly.minPrice).toBe(250);
+    expect(minOnly.maxPrice).toBeUndefined();
+
+    const maxOnly = tripsRequest({ max_price: "800" }, taxonomy);
+    expect(maxOnly.endpoint).toBe(`${BASE}&adult_price=gt%3A%3A0&adult_price=lteq%3A%3A800&is_inquiry=0`);
+    expect(maxOnly.minPrice).toBeUndefined();
+    expect(maxOnly.maxPrice).toBe(800);
+  });
+
+  it("normalizes reversed bounds and clamps upper bound to 11000", () => {
+    const swapped = tripsRequest({ min_price: "500", max_price: "100" }, taxonomy);
+    expect(swapped.endpoint).toBe(`${BASE}&adult_price=gteq%3A%3A100&adult_price=lteq%3A%3A500&is_inquiry=0`);
+    expect(swapped.minPrice).toBe(100);
+    expect(swapped.maxPrice).toBe(500);
+
+    const clamped = tripsRequest({ min_price: "0", max_price: "99999" }, taxonomy);
+    expect(clamped.endpoint).toBe(`${BASE}&adult_price=gt%3A%3A0&adult_price=lteq%3A%3A11000&is_inquiry=0`);
+    expect(clamped.minPrice).toBe(0);
+    expect(clamped.maxPrice).toBe(11000);
+  });
+
+  it("excludes On request tours when min_price is 0 (with or without max_price)", () => {
+    const rangeFromZero = tripsRequest({ min_price: "0", max_price: "2290" }, taxonomy);
+    expect(rangeFromZero.endpoint).toBe(`${BASE}&adult_price=gt%3A%3A0&adult_price=lteq%3A%3A2290&is_inquiry=0`);
+    expect(rangeFromZero.minPrice).toBe(0);
+    expect(rangeFromZero.maxPrice).toBe(2290);
+
+    const minZeroOnly = tripsRequest({ min_price: "0" }, taxonomy);
+    expect(minZeroOnly.endpoint).toBe(`${BASE}&adult_price=gt%3A%3A0&is_inquiry=0`);
+    expect(minZeroOnly.minPrice).toBe(0);
+    expect(minZeroOnly.maxPrice).toBeUndefined();
+
+    const bothZero = tripsRequest({ min_price: "0", max_price: "0" }, taxonomy);
+    expect(bothZero.endpoint).toBe(`${BASE}&adult_price=gt%3A%3A0&adult_price=lteq%3A%3A0&is_inquiry=0`);
+    expect(bothZero.minPrice).toBe(0);
+    expect(bothZero.maxPrice).toBe(0);
+  });
+
+  it("ignores non-numeric or negative bounds while combining valid ones with other filters", () => {
+    const r = tripsRequest(
+      { main: "nile-cruises", destination: "aswan", days: "5", title: "luxor", min_price: "-10", max_price: "abc" },
+      taxonomy,
+    );
+    expect(r.endpoint).toBe(
+      `${BASE}&categories.id%5B%5D=17&categories.id%5B%5D=2&destinations.slug%5B%5D=aswan&title=*luxor*&duration_in_days=5`,
+    );
+    expect(r.minPrice).toBeUndefined();
+    expect(r.maxPrice).toBeUndefined();
+    expect(r.endpoint).not.toContain("is_inquiry");
+  });
+});
+
+describe("tripsRequest — allowlisted sort order_by", () => {
+  it("maps slug and adult_price sort values directly into order_by", () => {
+    const az = tripsRequest({ sort: "slug,asc" }, taxonomy);
+    expect(az.endpoint).toBe("tours?exists=wishlisted&order_by=slug%2Casc");
+    expect(az.sort).toBe("slug,asc");
+
+    const za = tripsRequest({ sort: "slug,desc" }, taxonomy);
+    expect(za.endpoint).toBe("tours?exists=wishlisted&order_by=slug%2Cdesc");
+    expect(za.sort).toBe("slug,desc");
+
+    const low = tripsRequest({ sort: "adult_price,asc" }, taxonomy);
+    expect(low.endpoint).toBe("tours?exists=wishlisted&order_by=adult_price%2Casc");
+    expect(low.sort).toBe("adult_price,asc");
+
+    const high = tripsRequest({ sort: "adult_price,desc" }, taxonomy);
+    expect(high.endpoint).toBe("tours?exists=wishlisted&order_by=adult_price%2Cdesc");
+    expect(high.sort).toBe("adult_price,desc");
+  });
+
+  it("normalizes price aliases and ignores invalid or default display_order sort", () => {
+    expect(tripsRequest({ sort: "price,asc" }, taxonomy).sort).toBe("adult_price,asc");
+    expect(tripsRequest({ sort: "price,desc" }, taxonomy).sort).toBe("adult_price,desc");
+
+    const def = tripsRequest({ sort: "display_order,asc" }, taxonomy);
+    expect(def.endpoint).toBe(BASE);
+    expect(def.sort).toBeUndefined();
+
+    const invalid = tripsRequest({ sort: "hack,asc" }, taxonomy);
+    expect(invalid.endpoint).toBe(BASE);
+    expect(invalid.sort).toBeUndefined();
+  });
+
+  it("combines sort with price range, destination, main, and days", () => {
+    const combined = tripsRequest(
+      { main: "nile-cruises", destination: "aswan", days: "5", min_price: "100", max_price: "300", sort: "adult_price,desc" },
+      taxonomy,
+    );
+    expect(combined.endpoint).toBe(
+      "tours?exists=wishlisted&order_by=adult_price%2Cdesc&categories.id%5B%5D=17&categories.id%5B%5D=2&destinations.slug%5B%5D=aswan&duration_in_days=5&adult_price=gteq%3A%3A100&adult_price=lteq%3A%3A300&is_inquiry=0",
+    );
+  });
+});

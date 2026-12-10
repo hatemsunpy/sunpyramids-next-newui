@@ -2,15 +2,18 @@
 
 import { uiCopy } from "@/lib/ui-copy";
 import { bookingCopy } from "@/lib/booking-copy";
-import { useEffect, useState } from "react";
+import { toast } from "@/lib/toast";
+import { toastCopy } from "@/lib/toast-copy";
+import { useEffect, useId, useRef, useState } from "react";
 import { useProgressRouter as useRouter } from "@/components/useProgressRouter";
-import { ArrowRight, Bookmark, MessageCircle, Share2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Bookmark, MessageCircle, Share2 } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
 import { optionCost } from "@/lib/option-cost";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { TourBookingAddOns } from "@/components/tour/TourAddOns";
 import { useTourActions } from "@/components/tour/TourActions";
 import { apiPost } from "@/lib/client-api";
+import { notifyCartChanged } from "@/lib/cart-list";
 import { emitAddToCart } from "@/lib/analytics/datalayer";
 import { FlowbiteDatepicker } from "@/components/FlowbiteDatepicker";
 import { parseLocalCalendarDate } from "@/lib/local-date";
@@ -41,6 +44,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
   const router = useRouter();
   const copy = bookingCopy(locale);
   const ui = uiCopy(locale);
+  const tCopy = toastCopy(locale);
   const { format, selected } = useCurrency();
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
@@ -48,8 +52,13 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
   const travelerCount = adults + children + infants;
   const travelerLabel = travelerCount === 1 ? copy.singleTraveler : copy.multipleTravelers;
   const [date, setDate] = useState("");
+  const [dateError, setDateError] = useState<"required" | "unavailable" | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const dateStepRef = useRef<HTMLDivElement>(null);
+  const dateInputId = useId();
+  const dateErrorId = `${dateInputId}-error`;
+  const dateErrorMessage = dateError === "required" ? copy.dateRequired : dateError === "unavailable" ? copy.dateUnavailable : null;
   const { actionMessage, favoriteTour, shareTour } = useTourActions(tour, locale);
   const offerIsActive = useOfferDateActive(tour?.offer_end_date);
 
@@ -87,6 +96,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
   const offer = offerIsActive ? Number(tour?.offer || 0) : 0;
   const baseTotal = price * adults + childRate * children + infantRate * infants;
   const passengerTotal = offer ? baseTotal - baseTotal * (offer / 100) : baseTotal;
+  const pricePerAdult = offer ? adultRate - adultRate * (offer / 100) : adultRate;
   const optionsTotal = (tour?.options ?? [])
     .filter((option) => option?.id != null && selectedOptions.includes(Number(option.id)))
     .reduce((sum, option) => sum + optionCost(option, adults, children), 0);
@@ -99,9 +109,21 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
     if (requiresInquiry) return;
     if (!tour?.id) return;
     if (!date || !isTourDateAvailable(tour, date)) {
-      setStatus("error");
+      setDateError(!date ? "required" : "unavailable");
+      // Surface the field-level error only; the generic form error must not
+      // render at the same time so there is a single role="alert" in the DOM.
+      setStatus("idle");
+      const reduceMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      dateStepRef.current?.scrollIntoView?.({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "center",
+      });
+      document.getElementById(dateInputId)?.focus();
       return;
     }
+    setDateError(null);
     setStatus("loading");
     try {
       const res = await apiPost<{ status?: boolean; message?: string; data?: unknown }>(
@@ -122,6 +144,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
       // selected API currency the UI formats with; body status:false and
       // failed requests never emit.
       if (res.status !== false) {
+        notifyCartChanged();
         emitAddToCart([
           {
             itemId: tour.id,
@@ -130,11 +153,15 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
             amountBase: total,
           },
         ], selected);
+        toast.success(res.message || tCopy.tourAddedToCart);
+      } else {
+        toast.error(res.message || ui.messageError);
       }
       setStatus("success");
       router.push(withLocale("/cart", locale));
-    } catch {
+    } catch (error) {
       setStatus("error");
+      toast.error(error instanceof Error && error.message ? error.message : ui.messageError);
     }
   }
 
@@ -154,6 +181,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
                   <p>{beforeDate}<strong>{date}</strong>{afterDate}</p>
                   <button type="button" aria-label={copy.changeInquiryDate} onClick={() => {
                     setDate("");
+                    setDateError(null);
                     setStatus("idle");
                   }}>×</button>
                 </div>
@@ -169,6 +197,7 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
                     <span className="tour-booking-label">{copy.currentPrice}</span>
                     <strong className="tour-price-current">{format(passengerTotal)}</strong>
                     {offer ? <span className="tour-price-original">{format(baseTotal)}</span> : null}
+                    <span className="tour-price-per-adult">{copy.pricePerAdult.replace("{price}", format(pricePerAdult))}</span>
                   </div>
                   <button type="button" className="tour-booking-share" onClick={shareTour}>
                     <Share2 size={16} strokeWidth={2} aria-hidden="true" />
@@ -178,19 +207,36 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
                 <p className="tour-booking-assurance">{copy.localSpecialist}</p>
               </header>
 
-              <form className="tour-booking-form" onSubmit={submit}>
-                <div className="tour-booking-step">
+              <form className="tour-booking-form" noValidate onSubmit={submit}>
+                <div ref={dateStepRef} className={`tour-booking-step${dateErrorMessage ? " is-invalid" : ""}`}>
                   <span className="tour-booking-step-number" aria-hidden="true">1</span>
-                  <div className="tour-field">
-                    <span>{copy.chooseDate}</span>
+                  <div className={`tour-field${dateErrorMessage ? " is-invalid" : ""}`}>
+                    <label htmlFor={dateInputId} className="tour-field-label">
+                      {copy.chooseDate}
+                      <span className="tour-field-required" aria-hidden="true"> *</span>
+                    </label>
                     <FlowbiteDatepicker
+                      id={dateInputId}
                       locale={locale}
                       value={date}
-                      onChange={(val) => setDate(val)}
+                      onChange={(val) => {
+                        setDate(val);
+                        if (dateError) setDateError(null);
+                        if (status === "error") setStatus("idle");
+                      }}
                       isDateAvailable={(day) => isTourDateAvailable(tour, day)}
                       minDate={new Date().toISOString().split("T")[0]}
+                      viewportPopover
                       required
+                      invalid={Boolean(dateErrorMessage)}
+                      describedBy={dateErrorMessage ? dateErrorId : undefined}
                     />
+                    {dateErrorMessage ? (
+                      <p id={dateErrorId} className="tour-field-error" role="alert">
+                        <AlertCircle size={15} className="tour-error-icon" aria-hidden="true" />
+                        <span>{dateErrorMessage}</span>
+                      </p>
+                    ) : null}
                   </div>
                 </div>
 
@@ -216,7 +262,12 @@ export function TourBookingCard({ tour, locale, selectedOptions, onSelectedOptio
                 <button type="submit" className="btn-primary" disabled={status === "loading"}>
                   {status === "loading" ? copy.booking : <>{copy.bookNow} <ArrowRight size={18} strokeWidth={2} aria-hidden="true" /></>}
                 </button>
-                {status === "error" ? <p className="tour-booking-error" role="alert">{ui.messageError}</p> : null}
+                {status === "error" ? (
+                  <p className="tour-booking-error" role="alert">
+                    <AlertCircle size={15} className="tour-error-icon" aria-hidden="true" />
+                    <span>{ui.messageError}</span>
+                  </p>
+                ) : null}
               </form>
 
               <div className="tour-booking-actions" aria-label={copy.otherWays}>

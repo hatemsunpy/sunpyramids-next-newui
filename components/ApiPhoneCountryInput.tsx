@@ -10,12 +10,15 @@ import type { Locale } from "@/types/api";
 // pass its result directly to PhoneCountryInput instead of fetching twice.
 export function ApiPhoneCountryInput({
   locale = "en", id, name = "phone", required = false, defaultValue = "",
+  invalid = false, describedBy,
 }: {
   locale?: Locale;
   id: string;
   name?: string;
   required?: boolean;
   defaultValue?: string;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const copy = uiCopy(locale);
   const [countries, setCountries] = useState<PhoneCountry[]>([]);
@@ -42,6 +45,8 @@ export function ApiPhoneCountryInput({
       id={id} name={name} required={required} defaultValue={defaultValue}
       countries={countries} loadState={loadState}
       copy={phoneCountryCopy(copy)}
+      invalid={invalid}
+      describedBy={describedBy}
     />
   );
 }

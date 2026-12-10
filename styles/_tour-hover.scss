@@ -2,7 +2,7 @@
 // Keep these refinements local to tour pages on desktops with a mouse.
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .tour-page-redesign {
-    :is(.tour-info-card, .tour-overview-card, .tour-destination-story-item:not(.has-image)) {
+    :is(.tour-info-card, .tour-overview-card) {
       transition: background-color 180ms ease;
 
       &:hover {
@@ -87,7 +87,7 @@
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
   .tour-page-redesign {
-    :is(.tour-info-card, .tour-overview-card, .tour-destination-story-item, .tour-season-card,
+    :is(.tour-info-card, .tour-overview-card, .tour-season-card,
       .tour-attraction summary, .tour-day summary, .tour-collapsible-toggle,
       .tour-counter-controls button, .tour-booking-close, .tour-gallery-thumbnail-next,
       .tour-booking-addon-list label, .home-search-fields fieldset label) {

@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { CartFlow } from "@/components/CustomerFlows";
+import { AccountFlow, CartFlow } from "@/components/CustomerFlows";
 import { CurrencyProvider } from "@/components/CurrencyProvider";
 import { ContactForm } from "@/components/ContactForm";
+import { HomeNeedHelpForm } from "@/components/HomeNeedHelpForm";
 import { TourBookingCard } from "@/components/tour/TourBookingCard";
 import { TourViewSignal } from "@/components/tour/TourViewSignal";
 import { resetDocumentTrackingState } from "@/lib/analytics/datalayer";
@@ -351,7 +352,7 @@ describe("checkout signals (begin_checkout / add_payment_info)", () => {
     expect(form.checkValidity()).toBe(true);
   }
 
-  function stubBookings(respond: () => Response | Promise<Response>) {
+  function stubBookings(respond: () => Response | Promise<Response>, readEndpoint = defaultEndpoints) {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
       const endpoint = url.pathname.replace(/^\/api\//, "");
@@ -363,7 +364,7 @@ describe("checkout signals (begin_checkout / add_payment_info)", () => {
       apiCalls.push({ method, endpoint, body });
       if (!url.pathname.startsWith("/api/")) return new Response(JSON.stringify({ country: "US" }), { status: 200 });
       if (method === "POST" && endpoint === "bookings") return await respond();
-      return new Response(JSON.stringify({ status: true, data: defaultEndpoints(endpoint) }), { status: 200 });
+      return new Response(JSON.stringify({ status: true, data: readEndpoint(endpoint) }), { status: 200 });
     }));
   }
 
@@ -415,6 +416,137 @@ describe("checkout signals (begin_checkout / add_payment_info)", () => {
     expect(ecommerceOf(eventsNamed("add_payment_info")[0]).payment_type).toBe("paypal");
   });
 
+  it.each([
+    { method: "card", redirect: null },
+    { method: "paypal", redirect: { location: "https://example.com/payment" } },
+  ])("keeps a confirmed $method booking from being resubmitted without a usable payment link", async ({ method, redirect }) => {
+    const booking = deferEndpoint("bookings");
+    const ui = renderCart(true);
+    await cartLoaded(ui.container);
+    await fillCheckout(ui);
+    fireEvent.click(screen.getByRole("radio", { name: method === "card" ? /Debit/ : "PayPal" }));
+    const form = checkoutForm(ui);
+    const submit = within(form).getByRole("button", { name: /checkout now/i });
+
+    fireEvent.click(submit);
+    expect(submit).toBeDisabled();
+    await booking.respond({ status: true, data: { booking: { id: 59 }, payment: { redirect } } }, 201);
+    await waitFor(() => expect(eventsNamed("add_payment_info")).toHaveLength(1));
+
+    // A submit event can reach the handler without clicking the submit button.
+    fireEvent.submit(form);
+    expect(apiCalls.filter((call) => call.method === "POST" && call.endpoint === "bookings")).toHaveLength(1);
+    const notice = within(form).getByRole("status");
+    expect(notice).toHaveTextContent("Booking #59 was created");
+    expect(notice).toHaveFocus();
+    expect(within(form).getByRole("link", { name: "My Bookings" })).toHaveAttribute("href", "/profile/bookings");
+    expect(within(form).getByRole("link", { name: "Contact Us" })).toHaveAttribute("href", "/contact-us");
+    expect(within(form).queryByRole("button", { name: /checkout now/i })).not.toBeInTheDocument();
+    expect(eventsNamed("purchase")).toHaveLength(0);
+  });
+
+  it("prevents a booking POST after a fresh checkout load returns an empty cart", async () => {
+    const cartResponse = deferEndpoint("cart/list");
+    const ui = renderCart(true);
+    await fillCheckout(ui);
+    await cartResponse.respond({ status: true, data: [] });
+
+    expect(await screen.findByText("Add tours or car rentals to continue.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "My Bookings" })).toHaveAttribute("href", "/profile/bookings");
+    expect(screen.queryByRole("button", { name: /checkout now/i })).not.toBeInTheDocument();
+    fireEvent.submit(checkoutForm(ui));
+    expect(apiCalls.some((call) => call.method === "POST" && call.endpoint === "bookings")).toBe(false);
+  });
+
+  it.each([
+    { status: 201, notice: /Booking #59 was created/ },
+    { status: 400, notice: /Check for an existing booking before trying again/ },
+  ])("checkout recovery without Laravel after a booking is saved and payment returns $status", async ({ status, notice }) => {
+    const booking = { id: 59, title: tourRow.tour.title };
+    const booked: typeof booking[] = [];
+    stubBookings(() => {
+      if (cartData.length === 0) {
+        return Response.json({ status: false, message: "Cart is empty" }, { status: 400 });
+      }
+
+      // The booking and empty cart are visible to later reads before payment responds.
+      booked.push(booking);
+      cart([]);
+      return status === 201
+        ? Response.json({ status: true, data: { booking, payment: { redirect: null } } }, { status })
+        : Response.json({ status: false, message: "Payment gateway unavailable" }, { status });
+    }, (endpoint) => {
+      if (endpoint === "profile/me") return { name: "Checkout QA" };
+      if (endpoint === "bookings") return { data: booked };
+      return defaultEndpoints(endpoint);
+    });
+
+    const checkout = renderCart(true);
+    await cartLoaded(checkout.container);
+    await fillCheckout(checkout);
+    fireEvent.click(within(checkoutForm(checkout)).getByRole("button", { name: /checkout now/i }));
+    expect(await screen.findByText(notice)).toBeVisible();
+    checkout.unmount();
+
+    const freshCheckout = renderCart(true);
+    expect(await screen.findByText("Add tours or car rentals to continue.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /checkout now/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My Bookings" })).toHaveAttribute("href", "/profile/bookings");
+    const reopenedForm = checkoutForm(freshCheckout);
+    const reportValidity = vi.spyOn(reopenedForm, "reportValidity").mockReturnValue(true);
+    fireEvent.submit(reopenedForm);
+    reportValidity.mockRestore();
+    freshCheckout.unmount();
+
+    render(<AccountFlow view="bookings" />);
+    expect(await screen.findByText("#59")).toBeVisible();
+    expect(booked).toEqual([booking]);
+    expect(apiCalls.filter((call) => call.method === "POST" && call.endpoint === "bookings")).toHaveLength(1);
+  });
+
+  it("shows a checkout cart error and blocks submission if Laravel cannot confirm the cart", async () => {
+    const cartResponse = deferEndpoint("cart/list");
+    const ui = renderCart(true);
+    await fillCheckout(ui);
+    await cartResponse.respond({ status: false, message: "The cart could not be loaded", data: null });
+
+    expect(await screen.findByText("The cart could not be loaded")).toBeVisible();
+    expect(screen.queryByText("Add tours or car rentals to continue.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /checkout now/i })).toBeDisabled();
+    fireEvent.submit(checkoutForm(ui));
+    expect(apiCalls.some((call) => call.method === "POST" && call.endpoint === "bookings")).toBe(false);
+  });
+
+  it("offers payment help to a guest when the booking response is lost", async () => {
+    deleteCookie("sunpyramids-token");
+    const ui = renderCart(true);
+    await cartLoaded(ui.container);
+    await fillCheckout(ui);
+    stubBookings(() => { throw new TypeError("Network connection interrupted"); });
+    const form = checkoutForm(ui);
+
+    fireEvent.submit(form);
+    expect(await within(form).findByText(/check for an existing booking before trying again/i)).toBeVisible();
+    expect(within(form).getByRole("link", { name: "Contact Us" })).toHaveAttribute("href", "/contact-us");
+    expect(within(form).queryByRole("link", { name: "My Bookings" })).not.toBeInTheDocument();
+    expect(apiCalls.filter((call) => call.method === "POST" && call.endpoint === "bookings")).toHaveLength(1);
+  });
+
+  it("blocks another form submission while booking creation is in flight", async () => {
+    const booking = deferEndpoint("bookings");
+    const ui = renderCart(true);
+    await cartLoaded(ui.container);
+    await fillCheckout(ui);
+    const form = checkoutForm(ui);
+
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(apiCalls.filter((call) => call.method === "POST" && call.endpoint === "bookings")).toHaveLength(1);
+
+    await booking.respond({ status: true, data: { booking: { id: 59 } } }, 201);
+    expect(await within(form).findByRole("status")).toHaveTextContent("Booking #59 was created");
+  });
+
   it("stays silent when the submission is rejected or the API fails", async () => {
     const ui = renderCart(true);
     await cartLoaded(ui.container);
@@ -436,7 +568,20 @@ describe("checkout signals (begin_checkout / add_payment_info)", () => {
     fireEvent.submit(checkoutForm(ui));
     await waitFor(() => expect(apiCalls.filter((call) => call.method === "POST" && call.endpoint === "bookings")).toHaveLength(2));
     await screen.findByRole("alert");
+    expect(screen.getByText(/check for an existing booking before trying again/i)).toBeVisible();
     expect(eventsNamed("add_payment_info")).toHaveLength(0);
+  });
+
+  it("keeps Laravel validation failures actionable without marking the booking outcome uncertain", async () => {
+    const ui = renderCart(true);
+    await cartLoaded(ui.container);
+    await fillCheckout(ui);
+    stubBookings(() => new Response(JSON.stringify({ status: false, message: "Please check your phone number" }), { status: 422 }));
+
+    fireEvent.submit(checkoutForm(ui));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Please check your phone number");
+    expect(screen.getByRole("button", { name: /checkout now/i })).toBeEnabled();
+    expect(screen.queryByText(/check for an existing booking before trying again/i)).not.toBeInTheDocument();
   });
 
   it("does not count a response without a valid booking identity as payment info", async () => {
@@ -714,6 +859,52 @@ describe("lead signals", () => {
     // (neither null nor items).
     expect(eventsNamed("generate_lead").every((entry) => !("ecommerce" in entry))).toBe(true);
     expect(eventsNamed("generate_lead").every((entry) => !("items" in entry))).toBe(true);
+  });
+
+  it("keeps a declined contact out of the thank-you page and emits one lead only after a successful retry", async () => {
+    const declined = deferEndpoint("contact-requests");
+    const accepted = deferEndpoint("contact-requests");
+    const ui = render(<ContactForm />);
+    const submit = await screen.findByRole("button", { name: "Send a Message" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fillGeneralContact(ui);
+    const form = ui.container.querySelector("form")!;
+    fireEvent.submit(form);
+    await waitFor(() => expect(apiCalls.filter((call) => call.endpoint === "contact-requests")).toHaveLength(1));
+    expect(eventsNamed("generate_lead")).toHaveLength(0);
+    expect(push).not.toHaveBeenCalled();
+
+    await declined.respond({ status: false, message: "Declined" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    expect(eventsNamed("generate_lead")).toHaveLength(0);
+    expect(push).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("sunpyramids-handoff:thankful-name")).toBeNull();
+
+    fireEvent.submit(form);
+    await waitFor(() => expect(apiCalls.filter((call) => call.endpoint === "contact-requests")).toHaveLength(2));
+    expect(eventsNamed("generate_lead")).toHaveLength(0);
+    await accepted.respond({ status: true });
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/thankful"));
+    expect(eventsNamed("generate_lead")).toHaveLength(1);
+    expect(push).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the homepage help form available when the API declines the lead", async () => {
+    const declined = deferEndpoint("contact-requests");
+    const { container } = render(<HomeNeedHelpForm />);
+    const submit = screen.getByRole("button", { name: "Contact Now" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.change(screen.getByRole("textbox", { name: "Full Name" }), { target: { value: "Test Guest" } });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Nationality" }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Egypt" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Phone number without country code" }), { target: { value: "1012345678" } });
+    fireEvent.submit(container.querySelector("form")!);
+
+    await declined.respond({ status: false });
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(submit).toBeEnabled();
+    expect(eventsNamed("generate_lead")).toHaveLength(0);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("keeps failed contact submissions silent and on the form", async () => {

@@ -1,0 +1,318 @@
+@namespace url("http://www.w3.org/1999/xhtml");
+@namespace sitemap url("http://www.sitemaps.org/schemas/sitemap/0.9");
+@namespace image url("http://www.google.com/schemas/sitemap-image/1.1");
+@namespace xhtml url("http://www.w3.org/1999/xhtml");
+
+/* XHTML viewer rendered by /sitemap-view.js */
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #1d1f1f;
+  font-family: "Trip Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.container {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+}
+
+.banner {
+  background: #0f141b;
+  border-top: 3px solid #f7951d;
+  color: #f2f4f7;
+  padding: 34px 24px 32px;
+}
+
+.banner-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #ffffff;
+  flex: 0 0 auto;
+}
+
+.brand-logo {
+  display: block;
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+
+.banner h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.banner p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #d8dee9;
+}
+
+.banner p:last-child {
+  margin-bottom: 0;
+}
+
+.banner a {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+}
+
+.banner a:hover {
+  color: #f7951d;
+}
+
+.main {
+  background: #ffffff;
+  padding: 32px 24px 64px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1d1f1f;
+}
+
+.back-link {
+  color: #163a96;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.back-link:hover {
+  color: #0f2a70;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  background: #ffffff;
+  color: #1d1f1f;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  padding: 12px 14px 14px;
+  border-bottom: 1px solid #dfe3e8;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 13px 14px;
+  font-size: 13.5px;
+  color: #1d1f1f;
+  vertical-align: middle;
+  border-left: 3px solid #ffffff;
+}
+
+tbody tr:nth-child(odd) td {
+  background-color: #f7f8fb;
+}
+
+tbody tr:nth-child(even) td {
+  background-color: #ffffff;
+}
+
+tbody tr:hover td {
+  background-color: #eef3fc;
+}
+
+.col-url {
+  min-width: 340px;
+}
+
+.col-num {
+  width: 125px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-date {
+  width: 190px;
+  white-space: nowrap;
+}
+
+.url-link {
+  color: #163a96;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+}
+
+.url-link:hover {
+  color: #0f2a70;
+}
+
+.date-day {
+  display: block;
+  color: #1d1f1f;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.date-time {
+  display: block;
+  color: #626971;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-empty {
+  color: #626971;
+}
+
+@media (max-width: 720px) {
+  .banner {
+    padding: 26px 16px 24px;
+  }
+
+  .main {
+    padding: 24px 16px 48px;
+  }
+
+  .banner h1 {
+    font-size: 21px;
+  }
+
+  thead th,
+  tbody td {
+    padding: 11px 10px;
+    font-size: 13px;
+  }
+
+  .col-url {
+    min-width: 240px;
+  }
+
+  .col-num,
+  .col-date {
+    width: auto;
+  }
+}
+
+/* Raw XML fallback (for non-JS browsers or before /sitemap-view.js executes) */
+sitemap|sitemapindex,
+sitemap|urlset {
+  display: block;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0 0 64px;
+  background: #ffffff;
+  color: #1d1f1f;
+  font-family: "Trip Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  counter-reset: sitemap-row;
+}
+
+sitemap|sitemapindex::before,
+sitemap|urlset::before {
+  display: block;
+  box-sizing: border-box;
+  background-color: #0f141b;
+  border-top: 3px solid #f7951d;
+  color: #f2f4f7;
+  white-space: pre-line;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 0 28px;
+  padding: 34px max(24px, calc(50vw - 560px)) 32px;
+  content: "Sitemap — Sun Pyramids Tours";
+}
+
+sitemap|sitemap > *|*,
+sitemap|url > *|*,
+image|image,
+image|image *,
+xhtml|link,
+script {
+  display: none;
+}
+
+sitemap|sitemap,
+sitemap|url {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 210px;
+  gap: 8px 16px;
+  align-items: center;
+  width: min(1120px, calc(100vw - 48px));
+  margin: 0 auto;
+  padding: 13px 14px;
+  box-sizing: border-box;
+  counter-increment: sitemap-row;
+}
+
+sitemap|sitemap:nth-of-type(odd),
+sitemap|url:nth-of-type(odd) {
+  background-color: #f7f8fb;
+}
+
+sitemap|sitemap::before,
+sitemap|url::before {
+  grid-column: 1;
+  content: counter(sitemap-row);
+  color: #626971;
+  font-size: 12.5px;
+  text-align: right;
+}
+
+sitemap|sitemap > sitemap|loc,
+sitemap|url > sitemap|loc {
+  display: block;
+  grid-column: 2;
+  color: #163a96;
+  font-size: 13.5px;
+  text-decoration: underline;
+  word-break: break-word;
+}
+
+sitemap|sitemap > sitemap|lastmod,
+sitemap|url > sitemap|lastmod {
+  display: block;
+  grid-column: 3;
+  color: #626971;
+  font-size: 12.5px;
+  text-align: right;
+  white-space: nowrap;
+}

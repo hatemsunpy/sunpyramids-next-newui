@@ -4,7 +4,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { useProgressRouter as useRouter } from "@/components/useProgressRouter";
 import { apiGet, apiPost } from "@/lib/client-api";
 import { generateRecaptchaToken } from "@/lib/recaptcha";
+import { RecaptchaTimeoutError, recaptchaTimeoutMessage } from "@/lib/recaptcha-timeout";
 import { withLocale } from "@/lib/locales";
+import { toast } from "@/lib/toast";
 import type { Locale } from "@/types/api";
 import { PhoneCountryInput, phoneCountryCopy, type PhoneCountry, type PhoneCountryLoadState } from "@/components/PhoneCountryInput";
 import { SearchSelectDropdown } from "@/components/SearchSelectDropdown";
@@ -37,7 +39,7 @@ export function HomeNeedHelpFormClient({ locale = "en", labels, uiLabels }: { lo
   const copy: Record<string, string> = labels;
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [countryResponse, setCountryResponse] = useState<{
     locale: Locale; countries: PhoneCountry[]; loadState: PhoneCountryLoadState;
   }>({ locale, countries: [], loadState: "loading" });
@@ -61,11 +63,11 @@ export function HomeNeedHelpFormClient({ locale = "en", labels, uiLabels }: { lo
     event.preventDefault();
     if (countryLoadState !== "ready" || !event.currentTarget.reportValidity()) return;
     setPending(true);
-    setFailed(false);
+    setErrorMessage("");
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") || "");
-    const token = await generateRecaptchaToken("submit");
     try {
+      const token = await generateRecaptchaToken("submit");
       const res = await apiPost<{ status?: boolean; message?: string; data?: unknown }>("contact-requests", {
         name,
         phone: String(form.get("phone") || ""),
@@ -76,16 +78,16 @@ export function HomeNeedHelpFormClient({ locale = "en", labels, uiLabels }: { lo
         type: "home_contact",
         ...(token ? { recaptcha_token: token } : {}),
       }, locale);
-      // Body status:false must not count as a conversion signal.
-      if (res.status !== false) {
-        emitGenerateLead("contact");
-      }
+      if (res.status === false) throw new Error(res.message);
+      emitGenerateLead("contact");
       // The thank-you greeting moves to short-lived tab-scoped session state;
       // the visitor's name no longer travels in the destination URL.
       saveSensitiveHandoff(SENSITIVE_HANDOFF_KEYS.thankfulName, { text: boundedHandoffText(name) });
       router.push(withLocale("/thankful", locale));
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      const message = error instanceof RecaptchaTimeoutError ? recaptchaTimeoutMessage[locale] : "Something went wrong. Please try again.";
+      setErrorMessage(message);
+      toast.error(message);
       setPending(false);
     }
   }
@@ -104,7 +106,7 @@ export function HomeNeedHelpFormClient({ locale = "en", labels, uiLabels }: { lo
         <PhoneCountryInput id="home-help-phone" countries={countries} loadState={countryLoadState} copy={phoneCountryCopy(uiLabels)} required />
       </div>
       <button className="btn-primary" disabled={pending || countryLoadState !== "ready"} aria-busy={pending} type="submit">{pending ? uiLabels.sending : copy.contactNow}</button>
-      {failed ? <p role="alert">Something went wrong. Please try again.</p> : null}
+      {errorMessage ? <p role="alert">{errorMessage}</p> : null}
     </form>
   );
 }

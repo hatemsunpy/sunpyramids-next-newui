@@ -19,6 +19,10 @@ export function createHeaderVoiceApiFixture() {
       }
       upstreamRequests.push({ url, options });
       const parsed = new URL(url);
+      if (/\/cart\/list$/.test(parsed.pathname)) {
+        upstreamRequests.pop();
+        return Response.json({ status: true, data: [] });
+      }
       if (/\/categories\/count$/.test(parsed.pathname)) return Response.json({ data: { "nile-cruises": 8, "multi-days-tours": 4 } });
       if (/\/categories$/.test(parsed.pathname)) return Response.json({ data: categories });
       if (/\/destinations$/.test(parsed.pathname)) return Response.json({ data: destinations });

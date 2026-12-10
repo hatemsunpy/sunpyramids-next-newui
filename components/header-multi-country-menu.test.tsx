@@ -2,12 +2,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { Header } from "@/components/Header";
 
-let pathname = "/fr/egypt-tours/new-api-combination";
+let pathname = "/fr/middle-east-tours/new-api-combination";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
 beforeEach(() => {
-  pathname = "/fr/egypt-tours/new-api-combination";
+  pathname = "/fr/middle-east-tours/new-api-combination";
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [] })));
 });
@@ -21,23 +21,23 @@ it("recognizes new API children on direct locale routes and targets the child pr
   expect(container.querySelector('.dropdown-panel--with-preview .dropdown-preview-card')).toBeNull();
   fireEvent.click(container.querySelector('.dropdown .nav-dropdown-head__toggle')!);
   const current = container.querySelector('.dropdown-child-link[aria-current="page"]');
-  expect(current).toHaveAttribute("href", "/fr/egypt-tours/new-api-combination");
-  expect(container.querySelector('.dropdown-link-item--active')).toHaveAttribute("href", "/fr/egypt-tours/middle-east-tours");
-  expect(container.querySelector('.dropdown-preview-card')).toHaveAttribute("href", "/fr/egypt-tours/new-api-combination");
+  expect(current).toHaveAttribute("href", "/fr/middle-east-tours/new-api-combination");
+  expect(container.querySelector('.dropdown-link-item--active')).toHaveAttribute("href", "/fr/middle-east-tours");
+  expect(container.querySelector('.dropdown-preview-card')).toHaveAttribute("href", "/fr/middle-east-tours/new-api-combination");
   const previewSource = container.querySelector('.dropdown-preview-img')?.getAttribute("src") ?? "";
   expect(decodeURIComponent(previewSource)).toContain("/images/egypt-jordan.webp");
   fireEvent.click(container.querySelector('.menu-toggle') ?? container.querySelector('button[aria-controls="mobile-navigation"]')!);
-  const mobileChild = container.querySelector('#mobile-navigation a[href="/fr/egypt-tours/new-api-combination"]');
+  const mobileChild = container.querySelector('#mobile-navigation a[href="/fr/middle-east-tours/new-api-combination"]');
   expect(mobileChild).toHaveAttribute("aria-current", "page");
 });
 
 it("keeps the API parent navigable without children and hides it when the API parent is absent", () => {
   pathname = "/";
   const first = render(<Header categories={[{ slug: "middle-east-tours", title: "API root" }]} />);
-  expect(first.container.querySelector('.dropdown-link-item[href="/egypt-tours/middle-east-tours"]')).not.toBeNull();
+  expect(first.container.querySelector('.dropdown-link-item[href="/middle-east-tours"]')).not.toBeNull();
   first.unmount();
   const second = render(<Header />);
-  expect(second.container.querySelector('.dropdown-link-item[href="/egypt-tours/middle-east-tours"]')).toBeNull();
+  expect(second.container.querySelector('.dropdown-link-item[href="/middle-east-tours"]')).toBeNull();
 });
 
 it("shows Destinations after Egypt Tours and reuses the localized country routes", () => {

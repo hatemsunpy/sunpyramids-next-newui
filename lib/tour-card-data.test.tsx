@@ -91,6 +91,16 @@ function stringOfferWishlistFixture(): Tour {
 }
 
 describe("toTourCardData TourCard markup parity", () => {
+  it("keeps the API inquiry flag for hydrated cards even when the record has a numeric price", () => {
+    const tour = { ...fallbackFixture(), is_inquiry: true };
+    const projected = toTourCardData(tour);
+
+    expect(projected.is_inquiry).toBe(true);
+    expect(renderMarkup(projected)).toBe(renderMarkup(tour));
+    expect(renderMarkup(projected)).toContain("On request");
+    expect(renderMarkup(projected)).not.toContain("$120.00");
+  });
+
   it("renders identical TourCard markup for full vs projected tour with offer, prices, wishlist, and nested taxonomy", () => {
     const full = fullOfferFixture();
     const before = JSON.stringify(full);

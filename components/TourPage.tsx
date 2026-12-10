@@ -81,7 +81,7 @@ export function TourPage({
         />
       </section>
 
-      {tour?.is_inquiry ? null : tour?.seasons?.length ? <TourSeasonPrices seasons={tour.seasons} /> : null}
+      {tour?.is_inquiry ? null : tour?.seasons?.length ? <TourSeasonPrices seasons={tour.seasons} locale={locale} /> : null}
 
       <TourSocialGallery socialLinks={tour?.social_links} locale={locale} />
       <RelatedTours tours={relatedTours} locale={locale} />

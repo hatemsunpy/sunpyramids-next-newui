@@ -8,6 +8,7 @@ import { DatePickerEnhancer } from "@/components/DatePickerEnhancer";
 import { ButtonGlassEffects } from "@/components/ButtonGlassEffects";
 import { ImageBlurEffects } from "@/components/ImageBlurEffects";
 import { NavigationLoadingBar } from "@/components/NavigationLoadingBar";
+import { ToastViewport } from "@/components/ToastViewport";
 import { isLocale } from "@/lib/locales";
 import "./globals.scss";
 
@@ -48,6 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body>
         <Suspense fallback={null}><NavigationLoadingBar /></Suspense>
+        <Suspense fallback={null}><ToastViewport /></Suspense>
         <HtmlLangSynchronizer />
         <DatePickerEnhancer />
         <ButtonGlassEffects />

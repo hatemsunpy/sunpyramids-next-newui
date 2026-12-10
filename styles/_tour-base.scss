@@ -1101,10 +1101,42 @@
   gap: 0.375rem;
 }
 
-.tour-field span {
+.tour-field > span,
+.tour-field > label {
   font-size: 0.85rem;
   color: var(--spt-link);
   font-weight: 700;
+}
+
+.tour-field-required {
+  color: var(--spt-danger-text);
+  font-weight: 700;
+}
+
+.tour-booking-step.is-invalid .tour-booking-step-number {
+  color: var(--spt-danger-text);
+}
+
+.tour-field.is-invalid > label,
+.tour-field.is-invalid > span {
+  color: var(--spt-danger-text);
+}
+
+.tour-field.is-invalid .flowbite-datepicker-input-wrapper {
+  border-color: var(--spt-danger-text);
+  background: color-mix(in srgb, var(--spt-danger-text) 6%, var(--spt-surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 16%, transparent);
+}
+
+.tour-field.is-invalid .flowbite-datepicker-native-input,
+.tour-field.is-invalid .flowbite-datepicker-native-input:focus {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tour-field.is-invalid .flowbite-datepicker-icon-wrap {
+  color: var(--spt-danger-text);
 }
 
 .tour-field input,
@@ -1302,10 +1334,41 @@
   outline-offset: 3px;
 }
 
+.tour-page .tour-field .flowbite-datepicker-native-input:focus-visible {
+  outline: none;
+}
+
+.tour-page .tour-field:not(.is-invalid) .flowbite-datepicker-input-wrapper:has(.flowbite-datepicker-native-input:focus-visible) {
+  outline: 2px solid var(--spt-focus);
+  outline-offset: 2px;
+}
+
+.tour-page .tour-field.is-invalid .flowbite-datepicker-input-wrapper:has(.flowbite-datepicker-native-input:focus-visible) {
+  outline: 2px solid var(--spt-danger-text);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--spt-danger-text) 24%, transparent);
+}
+
+.tour-field-error,
 .tour-booking-error {
-  color: #dc2626;
-  font-size: 0.9rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  color: var(--spt-danger-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0.25rem 0 0;
+}
+
+.tour-booking-error {
   margin: 0;
+  font-size: 0.9rem;
+}
+
+.tour-error-icon {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
 }
 
 .tour-right-help {
@@ -1900,4 +1963,44 @@
 
 
   .tour-booking-dialog .tour-booking-card { animation: none; }
+}
+
+// -----------------------------------------------------------------------------
+// Inline validation states for tour inquiry + general contact forms.
+// Theme-independent: --spt-danger-text resolves from the active token set.
+// -----------------------------------------------------------------------------
+.tour-inquiry-field.is-invalid,
+.tour-page-redesign .tour-inquiry-field.is-invalid {
+  > input,
+  > textarea {
+    border-color: var(--spt-danger-text);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 18%, transparent);
+
+    &:focus {
+      border-color: var(--spt-danger-text);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 24%, transparent);
+    }
+  }
+
+  .search-select-trigger {
+    border-color: var(--spt-danger-text);
+  }
+}
+
+.form-field.is-invalid {
+  > input,
+  > textarea,
+  > select {
+    border-color: var(--spt-danger-text);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 18%, transparent);
+
+    &:focus {
+      border-color: var(--spt-danger-text);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--spt-danger-text) 24%, transparent);
+    }
+  }
+
+  > label {
+    color: var(--spt-danger-text);
+  }
 }

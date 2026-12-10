@@ -2,6 +2,15 @@ import type { Locale } from "@/types/api";
 
 export type DestinationRegion = "middleEast" | "africa" | "europe";
 
+export type DestinationCaptionSlug =
+  | "egypt"
+  | "jordan"
+  | "morocco"
+  | "tunisia"
+  | "turkey"
+  | "greece"
+  | "tanzania";
+
 type DirectoryCopy = {
   regions: Record<DestinationRegion, string>;
   transcontinental: string;
@@ -30,6 +39,7 @@ type DirectoryCopy = {
   help: string;
   helpDescription: string;
   whatsapp: string;
+  photoCaptions: Record<DestinationCaptionSlug, string>;
 };
 
 export const destinationDirectoryCopy: Record<Locale, DirectoryCopy> = {
@@ -49,6 +59,10 @@ export const destinationDirectoryCopy: Record<Locale, DirectoryCopy> = {
     reviewsTitle: "Traveler reviews", reviewsDescription: "Read what guests share about their trips with Sun Pyramids Tours.", reviewsAction: "Read reviews on Tripadvisor",
     help: "Need help choosing a destination?", helpDescription: "Ask our team about destinations, itineraries or travel dates.",
     whatsapp: "Chat on WhatsApp",
+    photoCaptions: {
+      egypt: "Giza", jordan: "Petra", morocco: "Chefchaouen", tunisia: "El Jem",
+      turkey: "İstanbul", greece: "Acropolis of Athens", tanzania: "Serengeti National Park",
+    },
   },
   fr: {
     regions: { middleEast: "Moyen-Orient", africa: "Afrique", europe: "Europe" }, transcontinental: "Europe et Asie",
@@ -66,6 +80,10 @@ export const destinationDirectoryCopy: Record<Locale, DirectoryCopy> = {
     reviewsTitle: "Avis des voyageurs", reviewsDescription: "Découvrez les expériences des voyageurs qui sont partis avec Sun Pyramids Tours.", reviewsAction: "Lire les avis sur Tripadvisor",
     help: "Besoin d’aide pour choisir une destination ?", helpDescription: "Parlez à notre équipe des destinations, des circuits ou des dates de voyage.",
     whatsapp: "Discuter sur WhatsApp",
+    photoCaptions: {
+      egypt: "Gizeh", jordan: "Pétra", morocco: "Chefchaouen", tunisia: "El Jem",
+      turkey: "Istanbul", greece: "Acropole d’Athènes", tanzania: "Parc national du Serengeti",
+    },
   },
   de: {
     regions: { middleEast: "Naher Osten", africa: "Afrika", europe: "Europa" }, transcontinental: "Europa und Asien",
@@ -83,6 +101,10 @@ export const destinationDirectoryCopy: Record<Locale, DirectoryCopy> = {
     reviewsTitle: "Bewertungen von Reisenden", reviewsDescription: "Lesen Sie, was Gäste über ihre Reisen mit Sun Pyramids Tours berichten.", reviewsAction: "Bewertungen auf Tripadvisor lesen",
     help: "Brauchen Sie Hilfe bei der Wahl Ihres Reiseziels?", helpDescription: "Fragen Sie unser Team nach Reisezielen, Routen oder Reiseterminen.",
     whatsapp: "Auf WhatsApp chatten",
+    photoCaptions: {
+      egypt: "Gizeh", jordan: "Petra", morocco: "Chefchaouen", tunisia: "El Jem",
+      turkey: "Istanbul", greece: "Akropolis von Athen", tanzania: "Serengeti-Nationalpark",
+    },
   },
   it: {
     regions: { middleEast: "Medio Oriente", africa: "Africa", europe: "Europa" }, transcontinental: "Europa e Asia",
@@ -100,6 +122,10 @@ export const destinationDirectoryCopy: Record<Locale, DirectoryCopy> = {
     reviewsTitle: "Recensioni dei viaggiatori", reviewsDescription: "Scopri cosa raccontano gli ospiti dei loro viaggi con Sun Pyramids Tours.", reviewsAction: "Leggi le recensioni su Tripadvisor",
     help: "Hai bisogno di aiuto per scegliere una destinazione?", helpDescription: "Chiedi al nostro team informazioni su destinazioni, itinerari o date.",
     whatsapp: "Scrivici su WhatsApp",
+    photoCaptions: {
+      egypt: "Giza", jordan: "Petra", morocco: "Chefchaouen", tunisia: "El Jem",
+      turkey: "Istanbul", greece: "Acropoli di Atene", tanzania: "Parco nazionale del Serengeti",
+    },
   },
   pt: {
     regions: { middleEast: "Oriente Médio", africa: "África", europe: "Europa" }, transcontinental: "Europa e Ásia",
@@ -117,6 +143,10 @@ export const destinationDirectoryCopy: Record<Locale, DirectoryCopy> = {
     reviewsTitle: "Avaliações de viajantes", reviewsDescription: "Veja o que os viajantes contam sobre suas viagens com a Sun Pyramids Tours.", reviewsAction: "Ler avaliações no Tripadvisor",
     help: "Precisa de ajuda para escolher um destino?", helpDescription: "Converse com nossa equipe sobre destinos, roteiros ou datas de viagem.",
     whatsapp: "Conversar no WhatsApp",
+    photoCaptions: {
+      egypt: "Gizé", jordan: "Petra", morocco: "Chefchaouen", tunisia: "El Jem",
+      turkey: "Istambul", greece: "Acrópole de Atenas", tanzania: "Parque Nacional de Serengeti",
+    },
   },
   es: {
     regions: { middleEast: "Oriente Medio", africa: "África", europe: "Europa" }, transcontinental: "Europa y Asia",
@@ -134,6 +164,10 @@ export const destinationDirectoryCopy: Record<Locale, DirectoryCopy> = {
     reviewsTitle: "Opiniones de viajeros", reviewsDescription: "Lee lo que cuentan los viajeros sobre sus viajes con Sun Pyramids Tours.", reviewsAction: "Leer opiniones en Tripadvisor",
     help: "¿Necesitas ayuda para elegir un destino?", helpDescription: "Pregunta a nuestro equipo por destinos, itinerarios o fechas de viaje.",
     whatsapp: "Chatea por WhatsApp",
+    photoCaptions: {
+      egypt: "Guiza", jordan: "Petra", morocco: "Chefchaouen", tunisia: "El Jem",
+      turkey: "Estambul", greece: "Acrópolis de Atenas", tanzania: "Parque Nacional del Serengueti",
+    },
   },
   zh: {
     regions: { middleEast: "中东", africa: "非洲", europe: "欧洲" }, transcontinental: "欧洲与亚洲",
@@ -151,5 +185,9 @@ export const destinationDirectoryCopy: Record<Locale, DirectoryCopy> = {
     reviewsTitle: "旅客评价", reviewsDescription: "了解旅客与 Sun Pyramids Tours 一同出行的体验。", reviewsAction: "在 Tripadvisor 上阅读评价",
     help: "需要帮您选择目的地吗？", helpDescription: "向我们的团队咨询目的地、行程或出行日期。",
     whatsapp: "通过 WhatsApp 联系",
+    photoCaptions: {
+      egypt: "吉萨", jordan: "佩特拉", morocco: "舍夫沙万", tunisia: "埃尔杰姆",
+      turkey: "伊斯坦布尔", greece: "雅典卫城", tanzania: "塞伦盖蒂国家公园",
+    },
   },
 };

@@ -25,14 +25,28 @@ const footerSocialIcons: Record<string, string> = {
   youtube: "/icons/social/youtube.svg",
   tripadvisor: "/icons/social/tripadvisor.svg",
   tiktok: "/icons/social/tiktok.svg",
-  "google-plus": "/icons/social/google-plus.svg",
+  google: "/icons/social/google.svg",
+  "google-plus": "/icons/social/google.svg",
+};
+
+const footerSocialLabels: Record<string, string> = {
+  "google-plus": "Google",
+  google: "Google",
+  youtube: "YouTube",
+  tiktok: "TikTok",
 };
 
 // Allowed social types are exactly the keys of the icon map above.
 const footerSocialTypes = new Set(Object.keys(footerSocialIcons));
 
 function socialLabel(type: string) {
-  return type.split("-").map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join(" ");
+  return (
+    footerSocialLabels[type] ??
+    type
+      .split("-")
+      .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+      .join(" ")
+  );
 }
 
 export function Footer({ locale = "en", settings }: { locale?: Locale; settings: PublicSiteSettings }) {
