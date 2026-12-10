@@ -1819,7 +1819,7 @@
 
 .home-booking-steps-v2 li {
   display: grid;
-  grid-template-columns: 3.5rem 1fr auto;
+  grid-template-columns: 3.5rem 1fr;
   align-items: center;
   gap: clamp(1rem, 3vw, 2.5rem);
   min-height: 152px;
@@ -1847,16 +1847,6 @@
 .home-booking-steps-v2 p {
   margin: 0;
   color: var(--spt-muted);
-}
-
-.home-booking-steps-v2 li > span:last-child {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--spt-anchor-soft);
-  color: var(--spt-link);
 }
 
 .home-destination-mosaic {
@@ -3153,7 +3143,7 @@
   }
 
   .home-booking-steps-v2 li {
-    grid-template-columns: 2.5rem 1fr auto;
+    grid-template-columns: 2.5rem 1fr;
     min-height: 125px;
     gap: 0.8rem;
   }

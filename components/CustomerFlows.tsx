@@ -282,7 +282,11 @@ export function AuthFlow({ mode, locale = "en" }: { mode: string; locale?: Local
     "create-password": copy.createPassword,
     "confirm-code": copy.confirmCode,
   }[mode] || "Account";
-  const submitLabel = mode === "sign-in" ? copy.signInSubmit : title;
+  const submitLabel = {
+    "sign-in": copy.signInSubmit,
+    "forget-password": copy.sendVerificationCode,
+    "confirm-code": copy.verifyCode,
+  }[mode] || title;
   const subtitle = {
     "sign-in": copy.authHintSignIn,
     "sign-up": copy.authHintSignUp,

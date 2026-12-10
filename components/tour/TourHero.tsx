@@ -1,5 +1,6 @@
 import { bookingCopy } from "@/lib/booking-copy";
 import { discoveryCopy } from "@/lib/discovery-copy";
+import { formatTourDuration } from "@/lib/format-duration";
 import { isTourPriceOnRequest } from "@/lib/tour-price-display";
 import { PriceText } from "@/components/PriceText";
 import { TourBookingTrigger } from "@/components/tour/TourBookingTrigger";
@@ -20,7 +21,7 @@ export function TourHero({ tour, title, locale = "en" }: { tour: Tour | null; ti
   const isInquiry = isTourPriceOnRequest(price, tour?.is_inquiry);
   const showPriceOnMobile = !isInquiry && hasStartingPrice && startFrom < Number(tour?.adult_price);
 
-  const duration = tour?.duration || (tour?.duration_in_days ? `${tour.duration_in_days} ${Number(tour.duration_in_days) === 1 ? "Day" : "Days"}` : null);
+  const duration = formatTourDuration(tour?.duration, tour?.duration_in_days) || null;
   const tourType = tour?.type;
 
   return (

@@ -1,5 +1,6 @@
 import { discoveryCopy } from "@/lib/discovery-copy";
 import { bookingCopy } from "@/lib/booking-copy";
+import { formatTourDuration } from "@/lib/format-duration";
 import { isTourPriceOnRequest } from "@/lib/tour-price-display";
 import { ArrowUpRight } from "lucide-react";
 import Image from "@/components/ResponsiveImage";
@@ -148,7 +149,7 @@ function TourCardDuration({ duration, fallback }: { duration?: string; fallback:
       <span className="tour-card-duration-icon" aria-hidden="true">
         <DurationClockIcon />
       </span>
-      <span>{duration || fallback}</span>
+      <span>{formatTourDuration(duration) || fallback}</span>
     </p>
   );
 }

@@ -196,7 +196,6 @@ export function HomePage({
               <li key={number}>
                 <span>{number.padStart(2, "0")}</span>
                 <div><h3>{title}</h3><p>{description}</p></div>
-                <span aria-hidden="true">↗</span>
               </li>
             ))}
           </ol>

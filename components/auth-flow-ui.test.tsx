@@ -177,4 +177,28 @@ describe("auth flow UI contract", () => {
     const submitButton = screen.getByRole("button", { name: copy.signInSubmit });
     expect(submitButton).toHaveAttribute("type", "submit");
   });
+
+  it.each(locales)("renders localized Send verification code submit button separate from forget-password heading in %s", (locale) => {
+    const copy = uiCopy(locale);
+    expect(copy.sendVerificationCode).not.toBe(copy.forgetPassword);
+    if (locale === "en") expect(copy.sendVerificationCode).toBe("Send verification code");
+
+    render(<AuthFlow mode="forget-password" locale={locale} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: copy.forgetPassword })).toBeInTheDocument();
+    const submitButton = screen.getByRole("button", { name: copy.sendVerificationCode });
+    expect(submitButton).toHaveAttribute("type", "submit");
+  });
+
+  it.each(locales)("renders localized Verify code submit button separate from confirm-code heading in %s", (locale) => {
+    const copy = uiCopy(locale);
+    expect(copy.verifyCode).not.toBe(copy.confirmCode);
+    if (locale === "en") expect(copy.verifyCode).toBe("Verify code");
+
+    render(<AuthFlow mode="confirm-code" locale={locale} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: copy.confirmCode })).toBeInTheDocument();
+    const submitButton = screen.getByRole("button", { name: copy.verifyCode });
+    expect(submitButton).toHaveAttribute("type", "submit");
+  });
 });

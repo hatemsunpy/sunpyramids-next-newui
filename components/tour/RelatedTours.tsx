@@ -7,6 +7,7 @@ import { tourPath } from "@/lib/locales";
 import { responsiveImageSource } from "@/lib/responsive-image";
 import { uiCopy } from "@/lib/ui-copy";
 import { bookingCopy } from "@/lib/booking-copy";
+import { formatTourDuration } from "@/lib/format-duration";
 import { isTourPriceOnRequest } from "@/lib/tour-price-display";
 import type { Locale, Tour } from "@/types/api";
 
@@ -39,6 +40,7 @@ export function RelatedTours({ tours, locale }: { tours: Tour[]; locale: Locale 
             const image = relatedImage(item);
             const place = relatedPlace(item);
             const category = item.categories?.[0]?.title || item.categories?.[0]?.name || item.category?.name;
+            const duration = formatTourDuration(item.duration);
             const summary = (item.seo?.meta_description ?? "").trim();
             const price = item.price ?? item.start_from ?? item.adult_price;
             const hasPrice = price !== null && price !== undefined && price !== "";
@@ -83,7 +85,7 @@ export function RelatedTours({ tours, locale }: { tours: Tour[]; locale: Locale 
                             <strong className="tour-related-price-val">{isInquiry ? onRequest : <PriceText amount={price} />}</strong>
                           </div>
                         ) : null}
-                        {item.duration ? <span className="tour-related-duration">{item.duration}</span> : null}
+                        {duration ? <span className="tour-related-duration">{duration}</span> : null}
                       </div>
                       <TourCardCta label={ctaLabel} />
                     </div>
