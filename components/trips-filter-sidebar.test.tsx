@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { TripsFilterSidebar } from "@/components/TripsFilterSidebar";
 import type { Locale, TripTaxonomy } from "@/types/api";
 
@@ -328,5 +328,144 @@ describe("TripsFilterSidebar — localized Duration pill", () => {
 
     render(<TripsFilterSidebar taxonomy={taxonomy} locale={locale} active={{ days: 5 }} />);
     expect(screen.getByTitle(removeFilterTitle.replace("{duration}", five))).toBeTruthy();
+  });
+});
+
+describe("TripsFilterSidebar — Price range filter", () => {
+  it("renders Price group with default 0..11000 bounds, dual sliders, and updates Apply href", () => {
+    render(
+      <TripsFilterSidebar
+        taxonomy={taxonomy}
+        locale="en"
+        active={{ main: "nile-cruises", destination: "aswan", days: 5, page: 4 }}
+      />,
+    );
+    const sidebar = screen.getByRole("complementary", { name: /filter tours/i });
+    const minInput = within(sidebar).getByLabelText("Min") as HTMLInputElement;
+    const maxInput = within(sidebar).getByLabelText("Max") as HTMLInputElement;
+    const minSlider = within(sidebar).getByRole("slider", { name: "Min Price (USD)" });
+    const maxSlider = within(sidebar).getByRole("slider", { name: "Max Price (USD)" });
+
+    expect(minInput.value).toBe("0");
+    expect(maxInput.value).toBe("11000");
+    expect(minSlider).toHaveAttribute("max", "11000");
+    expect(maxSlider).toHaveAttribute("max", "11000");
+
+    fireEvent.change(minInput, { target: { value: "200" } });
+    fireEvent.change(maxInput, { target: { value: "900" } });
+
+    const applyHref = within(sidebar).getByRole("link", { name: "Apply" }).getAttribute("href") ?? "";
+    expect(applyHref).toContain("min_price=200");
+    expect(applyHref).toContain("max_price=900");
+    expect(applyHref).toContain("main=nile-cruises");
+    expect(applyHref).toContain("destination=aswan");
+    expect(applyHref).toContain("days=5");
+    expect(applyHref).not.toContain("page=");
+  });
+
+  it("renders active Price pill, preserves price in other filters, and clears only price", () => {
+    render(
+      <TripsFilterSidebar
+        taxonomy={taxonomy}
+        locale="en"
+        active={{ minPrice: 100, maxPrice: 500, destination: "aswan" }}
+      />,
+    );
+    const sidebar = screen.getByRole("complementary", { name: /filter tours/i });
+    const pill = screen.getByTitle('Remove filter "Price: $100 – $500"');
+    const pillHref = pill.getAttribute("href") ?? "";
+    expect(pillHref).toContain("destination=aswan");
+    expect(pillHref).not.toContain("min_price=");
+    expect(pillHref).not.toContain("max_price=");
+
+    const clearHeaderCheckboxHref = within(sidebar)
+      .getByRole("link", { name: 'Remove filter "Price: $100 – $500"' })
+      .getAttribute("href") ?? "";
+    expect(clearHeaderCheckboxHref).toContain("destination=aswan");
+    expect(clearHeaderCheckboxHref).not.toContain("min_price=");
+
+    const nileHref = tourTypeLink(sidebar, "nile-cruises")?.getAttribute("href") ?? "";
+    expect(nileHref).toContain("min_price=100");
+    expect(nileHref).toContain("max_price=500");
+  });
+
+  it("localizes Price label in French", () => {
+    render(<TripsFilterSidebar taxonomy={taxonomy} locale="fr" active={{ minPrice: 100, maxPrice: 300 }} />);
+    const sidebar = screen.getByRole("complementary", { name: /filtrer les circuits/i });
+    expect(within(sidebar).getByText("Prix")).toBeTruthy();
+    expect(screen.getByTitle("Supprimer le filtre « Prix: $100 – $300 »")).toBeTruthy();
+  });
+});
+
+describe("TripsFilterSidebar — Sort by dropdown", () => {
+  it("opens menu on click with Featured, A to Z, Z to A, Low Price, High Price and preserves filters", () => {
+    render(
+      <TripsFilterSidebar
+        taxonomy={taxonomy}
+        locale="en"
+        active={{ main: "nile-cruises", destination: "aswan", days: 5, minPrice: 100, maxPrice: 500, page: 3 }}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Sort by" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    const menu = screen.getByRole("menu", { name: "Sort by" });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.map((el) => el.textContent)).toEqual([
+      "Featured",
+      "A to Z",
+      "Z to A",
+      "Low Price",
+      "High Price",
+    ]);
+
+    const lowPriceHref = within(menu).getByRole("menuitem", { name: "Low Price" }).getAttribute("href") ?? "";
+    expect(lowPriceHref).toContain("sort=adult_price%2Casc");
+    expect(lowPriceHref).toContain("main=nile-cruises");
+    expect(lowPriceHref).toContain("destination=aswan");
+    expect(lowPriceHref).toContain("days=5");
+    expect(lowPriceHref).toContain("min_price=100");
+    expect(lowPriceHref).toContain("max_price=500");
+    expect(lowPriceHref).not.toContain("page=");
+
+    const featuredHref = within(menu).getByRole("menuitem", { name: "Featured" }).getAttribute("href") ?? "";
+    expect(featuredHref).not.toContain("sort=");
+    expect(featuredHref).toContain("destination=aswan");
+  });
+
+  it("displays active sort label and preserves sort across filter and price Apply links", () => {
+    render(
+      <TripsFilterSidebar
+        taxonomy={taxonomy}
+        locale="en"
+        active={{ sort: "adult_price,asc", destination: "aswan" }}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Sort by" });
+    expect(trigger.textContent).toContain("Low Price");
+
+    const sidebar = screen.getByRole("complementary", { name: /filter tours/i });
+    const nileHref = tourTypeLink(sidebar, "nile-cruises")?.getAttribute("href") ?? "";
+    expect(nileHref).toContain("sort=adult_price%2Casc");
+
+    const applyHref = within(sidebar).getByRole("link", { name: "Apply" }).getAttribute("href") ?? "";
+    expect(applyHref).toContain("sort=adult_price%2Casc");
+  });
+
+  it("localizes Sort by options in French", () => {
+    render(<TripsFilterSidebar taxonomy={taxonomy} locale="fr" active={{}} />);
+    const trigger = screen.getByRole("button", { name: "Trier par" });
+    fireEvent.click(trigger);
+    const menu = screen.getByRole("menu", { name: "Trier par" });
+    expect(within(menu).getByRole("menuitem", { name: "Prix croissant" }).getAttribute("href")).toContain(
+      "sort=adult_price%2Casc",
+    );
+    expect(within(menu).getByRole("menuitem", { name: "Prix décroissant" }).getAttribute("href")).toContain(
+      "sort=adult_price%2Cdesc",
+    );
   });
 });

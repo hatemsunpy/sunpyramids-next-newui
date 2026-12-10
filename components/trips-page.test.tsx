@@ -112,6 +112,38 @@ describe("TripsPage pagination — days propagation", () => {
     expect(page2Href()).not.toContain("days=");
   });
 
+  it("uses All Tours in breadcrumb and results heading even for non-Egypt filters, and localizes in FR", async () => {
+    await renderPage(
+      <TripsPage
+        page={{ title: "Tours Search Results" }}
+        tours={tours}
+        taxonomy={taxonomy}
+        locale="en"
+        active={{ destination: "jordan", page: 1 }}
+        meta={meta}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Breadcrumbs" });
+    expect(nav.textContent).toContain("All Tours");
+    expect(nav.textContent).not.toContain("Egypt Tours");
+    expect(screen.getByRole("heading", { level: 2, name: "All Tours" })).toBeInTheDocument();
+
+    document.body.innerHTML = "";
+    await renderPage(
+      <TripsPage
+        page={{ title: "Résultats de recherche" }}
+        tours={tours}
+        taxonomy={taxonomy}
+        locale="fr"
+        active={{ page: 1 }}
+        meta={meta}
+      />,
+    );
+    const frNav = screen.getByRole("navigation", { name: "Fil d’Ariane" });
+    expect(frNav.textContent).toContain("Tous les circuits");
+    expect(screen.getByRole("heading", { level: 2, name: "Tous les circuits" })).toBeInTheDocument();
+  });
+
   it("existing filters without days → pagination preserves title as before (regression)", async () => {
     await renderPage(
       <TripsPage
@@ -125,5 +157,39 @@ describe("TripsPage pagination — days propagation", () => {
     );
     expect(page2Href()).toContain("title=cairo");
     expect(page2Href()).toContain("page=2");
+    expect(page2Href()).not.toContain("min_price=");
+  });
+
+  it("minPrice + maxPrice → page 2 preserves min_price and max_price", async () => {
+    await renderPage(
+      <TripsPage
+        page={page}
+        tours={tours}
+        taxonomy={taxonomy}
+        locale="en"
+        active={{ minPrice: 100, maxPrice: 300, page: 1 }}
+        meta={meta}
+      />,
+    );
+    const href = page2Href();
+    expect(href).toContain("min_price=100");
+    expect(href).toContain("max_price=300");
+    expect(href).toContain("page=2");
+  });
+
+  it("sort=adult_price,asc → page 2 preserves sort=adult_price,asc", async () => {
+    await renderPage(
+      <TripsPage
+        page={page}
+        tours={tours}
+        taxonomy={taxonomy}
+        locale="en"
+        active={{ sort: "adult_price,asc", page: 1 }}
+        meta={meta}
+      />,
+    );
+    const href = page2Href();
+    expect(href).toContain("sort=adult_price%2Casc");
+    expect(href).toContain("page=2");
   });
 });

@@ -20,6 +20,7 @@ export async function DiscoveryHero({
   eyebrow = "Sun Pyramids Tours",
   description,
   totalCount,
+  countKind = "experiences",
   metaBadges = [],
   bgImage,
   mobileBgImage,
@@ -33,6 +34,7 @@ export async function DiscoveryHero({
   eyebrow?: string;
   description?: string | null;
   totalCount?: number | null;
+  countKind?: "experiences" | "destinations" | "categories";
   metaBadges?: string[];
   bgImage?: string | null;
   mobileBgImage?: string | null;
@@ -51,6 +53,15 @@ export async function DiscoveryHero({
   const mobileBlurLayer = mobilePreview ? `, ${blurredImageBackground(mobilePreview)}` : "";
   const mobileImage = responsiveImageSource(mobileBannerImage, 828);
   const desktopImage = responsiveImageSource(bannerImage, 1920);
+
+  const countLabels = {
+    experiences: [copy.singleAvailable, copy.multipleAvailable],
+    destinations: [copy.singleDestination, copy.multipleDestinations],
+    categories: [copy.singleCategory, copy.multipleCategories],
+  } as const;
+  const countLabel = totalCount !== undefined && totalCount !== null
+    ? countLabels[countKind][totalCount === 1 ? 0 : 1]
+    : "";
 
   return (
     <>
@@ -71,7 +82,16 @@ export async function DiscoveryHero({
           <nav className="discovery-breadcrumbs" aria-label={breadcrumbLabel ?? copy.breadcrumbs}>
             {breadcrumbs.map((item, index) => {
               const isLast = index === breadcrumbs.length - 1;
-              return (
+              const countLabels = {
+    experiences: [copy.singleAvailable, copy.multipleAvailable],
+    destinations: [copy.singleDestination, copy.multipleDestinations],
+    categories: [copy.singleCategory, copy.multipleCategories],
+  } as const;
+  const countLabel = totalCount !== undefined && totalCount !== null
+    ? countLabels[countKind][totalCount === 1 ? 0 : 1]
+    : "";
+
+  return (
                 <span key={item.label} className="breadcrumb-segment">
                   {item.href && !isLast ? (
                     <Link href={item.href}>{item.label}</Link>
@@ -99,7 +119,7 @@ export async function DiscoveryHero({
           <div className="discovery-hero-meta">
             {totalCount !== undefined && totalCount !== null && (
               <span className="meta-pill">
-                <strong>{totalCount}</strong> {totalCount === 1 ? copy.singleAvailable : copy.multipleAvailable}
+                <strong>{totalCount}</strong> {countLabel}
               </span>
             )}
             {metaBadges.map((badge) => (

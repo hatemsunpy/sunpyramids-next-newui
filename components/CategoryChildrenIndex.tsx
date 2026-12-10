@@ -177,6 +177,7 @@ export async function CategoryChildrenIndex({ slug, locale = "en" }: Props) {
           eyebrow={eyebrow}
           description={page?.short_description || page?.description || page?.content}
           totalCount={children.length}
+          countKind="categories"
           bgImage={page?.banner || "/images/mainBanner.webp"}
           locale={locale}
         />

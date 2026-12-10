@@ -16,6 +16,9 @@ type ActiveFilters = {
   title?: string;
   page?: number;
   days?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: string;
 };
 
 export function TripsPage({
@@ -36,10 +39,11 @@ export function TripsPage({
   const copy = uiCopy(locale);
   const labels = discoveryCopy(locale);
   const tripsPath = withLocale("/trips", locale);
+  const allToursLabel = copy.allTours || copy.tours || "All Tours";
 
   const breadcrumbs = [
     { label: copy.home || "Home", href: withLocale("/", locale) },
-    { label: copy.egyptTours || "Egypt Tours" },
+    { label: allToursLabel },
   ];
 
   // Prepare active URLSearchParams for pagination preserving other query params
@@ -49,6 +53,9 @@ export function TripsPage({
   if (active.destination) paginationQuery.set("destination", active.destination);
   if (active.category) paginationQuery.set("category", active.category);
   if (active.days) paginationQuery.set("days", String(active.days));
+  if (active.minPrice !== undefined) paginationQuery.set("min_price", String(active.minPrice));
+  if (active.maxPrice !== undefined) paginationQuery.set("max_price", String(active.maxPrice));
+  if (active.sort) paginationQuery.set("sort", active.sort);
 
   const totalCount = meta?.total ?? tours.length;
   const currentPage = active.page || 1;
@@ -56,7 +63,7 @@ export function TripsPage({
   return (
     <main>
       <DiscoveryHero
-        title={page?.title || copy.egyptTours}
+        title={page?.title || allToursLabel}
         breadcrumbs={breadcrumbs}
         eyebrow={labels.catalog}
         locale={locale}
@@ -82,7 +89,7 @@ export function TripsPage({
 
           <div className="discovery-results">
             <h2 className="discovery-results-title">
-              {active.title ? `${copy.search || "Search"}: ${active.title}` : copy.egyptTours}
+              {active.title ? `${copy.search || "Search"}: ${active.title}` : allToursLabel}
             </h2>
             {tours.length > 0 ? (
               <>

@@ -2,8 +2,35 @@ import type { TripTaxonomy } from "@/types/api";
 
 export type TripsSearchParams = Record<string, string | string[] | undefined>;
 
+export const TRIP_PRICE_MIN = 0;
+export const TRIP_PRICE_MAX = 11000;
+
+export const TRIP_SORT_VALUES = [
+  "slug,asc",
+  "slug,desc",
+  "adult_price,asc",
+  "adult_price,desc",
+] as const;
+
+export type TripSort = (typeof TRIP_SORT_VALUES)[number];
+
+function parseTripSort(raw: string): TripSort | undefined {
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "price,asc") return "adult_price,asc";
+  if (normalized === "price,desc") return "adult_price,desc";
+  return (TRIP_SORT_VALUES as readonly string[]).includes(normalized)
+    ? (normalized as TripSort)
+    : undefined;
+}
+
 function first(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] || "" : value || "";
+}
+
+function parsePriceBound(raw: string): number | undefined {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return undefined;
+  return Math.min(TRIP_PRICE_MAX, Math.max(TRIP_PRICE_MIN, Number(trimmed)));
 }
 
 export function tripsRequest(searchParams: TripsSearchParams, taxonomy: TripTaxonomy) {
@@ -15,6 +42,12 @@ export function tripsRequest(searchParams: TripsSearchParams, taxonomy: TripTaxo
   const page = Math.max(1, Number(first(searchParams.page)) || 1);
   const rawDays = first(searchParams.days).trim();
   const days = /^\d+$/.test(rawDays) ? Number(rawDays) : 0;
+  const rawMin = parsePriceBound(first(searchParams.min_price));
+  const rawMax = parsePriceBound(first(searchParams.max_price));
+  const shouldSwap = rawMin !== undefined && rawMax !== undefined && rawMin > rawMax;
+  const minPrice = shouldSwap ? rawMax : rawMin;
+  const maxPrice = shouldSwap ? rawMin : rawMax;
+  const sort = parseTripSort(first(searchParams.sort));
 
   if (category && /^\d+$/.test(category)) {
     query.append("categories.id[]", category);
@@ -61,6 +94,26 @@ export function tripsRequest(searchParams: TripsSearchParams, taxonomy: TripTaxo
   if (destination) query.append("destinations.slug[]", destination);
   if (title) query.set("title", `*${title}*`);
   if (days > 1 || (days === 1 && (category || main))) query.append("duration_in_days", String(days));
+  const hasPriceFilter = minPrice !== undefined || maxPrice !== undefined;
+  if (hasPriceFilter) {
+    // Exclude "On request" tours (is_inquiry=true or adult_price=0) whenever
+    // the price filter is active so only priced tours match the selected range.
+    query.append("adult_price", minPrice !== undefined && minPrice > 0 ? `gteq::${minPrice}` : "gt::0");
+    if (maxPrice !== undefined) query.append("adult_price", `lteq::${maxPrice}`);
+    query.set("is_inquiry", "0");
+  }
+  if (sort) query.set("order_by", sort);
 
-  return { endpoint: `tours?${query.toString()}`, page, main, category, destination, title, days: days > 0 ? days : undefined };
+  return {
+    endpoint: `tours?${query.toString()}`,
+    page,
+    main,
+    category,
+    destination,
+    title,
+    days: days > 0 ? days : undefined,
+    ...(minPrice !== undefined ? { minPrice } : {}),
+    ...(maxPrice !== undefined ? { maxPrice } : {}),
+    ...(sort ? { sort } : {}),
+  };
 }
