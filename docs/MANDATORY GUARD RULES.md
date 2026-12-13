@@ -75,8 +75,21 @@ Never:
 * hardcode discounts
 * hardcode payment results
 * create alternative frontend business logic
+* hardcode FAQs (questions or answers) in frontend copy files, components, or new pages
+* populate an empty Dashboard-owned section (FAQs, tours, blogs, events, galleries, reviews) with static frontend placeholder items
 
 The frontend must continue rendering live backend-controlled data through the existing architecture.
+
+### ZERO-EXCEPTION RULE — DASHBOARD-OWNED SECTIONS ON NEW & EXISTING PAGES (ESPECIALLY FAQs)
+
+FAQs are strictly Laravel Dashboard-controlled (`faqs` API, e.g., tagged `pages.<page-key>` or `blogs.<slug>`).
+
+- NEVER write static `faqs` arrays in copy files (`*-copy.ts`), components, or new landing pages.
+- Even when building a brand-new page or when a prompt asks for "attractive design and content", editorial UI copy may NEVER cross into Dashboard-owned entity types (`FAQs`, `tours`, `prices`, `categories`, `destinations`, `blogs`, `events`, `galleries`, `team`, `social links`, `SEO`, `JSON-LD`).
+- If the Laravel API currently returns `0` matching FAQs (or `0` records for any Dashboard-owned section) for a route, **OMIT / HIDE the section completely** (`if (!items.length) return null`) until the Dashboard team publishes records. Once added in the Dashboard, they must appear automatically with zero code deployment.
+- When delegating work to any subagent or external coding CLI (AlphaCode, Codex, Qoder, etc.), explicitly include this prohibition in the brief and audit the resulting diff for any hardcoded FAQs or Dashboard-owned lists.
+
+Violating this rule is an immediate `ARCHITECTURE_VIOLATION`.
 
 ---
 
@@ -550,6 +563,9 @@ Performance guard:
 PASS / FAIL
 
 New production data hardcoded:
+NO
+
+Hardcoded FAQs or static Dashboard-owned lists:
 NO
 
 New dependencies:
