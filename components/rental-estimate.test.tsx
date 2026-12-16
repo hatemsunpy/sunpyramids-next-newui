@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { RentalEstimate } from "./RentalEstimate";
 
 vi.mock("./CurrencyProvider", () => ({
@@ -26,6 +26,10 @@ it("uses the supplied tiers and return price in the selected currency for either
   rerender(<RentalEstimate {...props} passengers={13} />);
   expect(status).toHaveTextContent("No vehicle listed");
   expect(status).not.toHaveTextContent("€");
+  const contactLink = within(status).getByRole("link", { name: "Contact us" });
+  expect(contactLink).toHaveAttribute("href", "/contact-us");
+  rerender(<RentalEstimate {...props} passengers={13} locale="fr" />);
+  expect(within(status).getByRole("link", { name: "Contactez-nous" })).toHaveAttribute("href", "/fr/contact-us");
 });
 
 it.each([undefined, { ...route, destination_id: 7 }, { ...route, prices: [] },

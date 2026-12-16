@@ -5,10 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useProgressRouter as useRouter } from "@/components/useProgressRouter";
 import type { ApiList, ApiPage, Locale } from "@/types/api";
 import type { EgyptToursMenuChild } from "@/lib/egypt-tours-menu";
 import { apiGet } from "@/lib/client-api";
+import { logoutAuthSession, useAuthSession } from "@/lib/auth-session";
 import { useCartCount } from "@/lib/cart-list";
+import { HeaderAccountMenu, accountDisplayName, type HeaderAccountLabels } from "@/components/HeaderAccountMenu";
+import { toast } from "@/lib/toast";
+import { toastCopy } from "@/lib/toast-copy";
 import { DESTINATION_DIRECTORY_LINKS, countryDestinationHref, countryDestinationPreviewPhoto, destinationsPath, egyptDestinationPath, jordanDestinationSlug } from "@/lib/destination-links";
 import { multiCountryChildPath, multiCountryParentPath } from "@/components/multi-country/routes";
 import { stripLocale, withLocale } from "@/lib/locales";
@@ -116,6 +121,11 @@ export type HeaderUiLabels = {
   search: string;
   cart: string;
   signIn: string;
+  personalInfo: string;
+  myBookings: string;
+  myFavorites: string;
+  myProfile: string;
+  signOut: string;
   specialOffer: string;
   makeTrip: string;
 } & Record<(typeof DESTINATION_DIRECTORY_LINKS)[number][0], string>;
@@ -678,6 +688,15 @@ export function HeaderClient({
   const currentThemeLabels = themeLabels[locale];
   const home: Record<string, string> = labels;
   const pathname = usePathname();
+  const router = useRouter();
+  const { isAuthenticated, user } = useAuthSession(locale);
+  const accountLabels: HeaderAccountLabels = {
+    myBookings: copy.myBookings,
+    myFavorites: copy.myFavorites,
+    myProfile: copy.myProfile,
+    personalInfo: copy.personalInfo,
+    signOut: copy.signOut,
+  };
   const cartCount = useCartCount(locale);
   const cartCountText = cartCount ? cartCount.toLocaleString(locale) : null;
   const cartLabel = cartCountText ? `${copy.cart} (${cartCountText})` : copy.cart;
@@ -777,6 +796,12 @@ export function HeaderClient({
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const openLangModal = useCallback(() => setLangOpen(true), []);
   const closeLangModal = useCallback(() => setLangOpen(false), []);
+  const handleMobileSignOut = useCallback(async () => {
+    await logoutAuthSession(locale);
+    toast.info(toastCopy(locale).signedOut);
+    closeMenu();
+    router.push(withLocale("/", locale));
+  }, [closeMenu, locale, router]);
 
   const renderPrimaryNavigation = (mobile = false) => primaryNavLinks.map(([key, href]) => {
     if (key === "destinations") {
@@ -895,7 +920,11 @@ export function HeaderClient({
             <LanguageCurrencyTrigger locale={locale} onClick={openLangModal} />
             <ThemeToggle className="header-theme-toggle" labels={currentThemeLabels} />
             <Link className="circle-action cart-action" href={withLocale("/cart", locale)} aria-label={cartLabel}><CartIcon />{cartBadge}</Link>
-            <Link className="signin-action" href={withLocale("/auth/sign-in", locale)}>{copy.signIn}</Link>
+            {isAuthenticated ? (
+              <HeaderAccountMenu locale={locale} pathname={pathname} user={user} labels={accountLabels} />
+            ) : (
+              <Link className="signin-action" href={withLocale("/auth/sign-in", locale)}>{copy.signIn}</Link>
+            )}
             <button aria-controls="mobile-navigation" aria-expanded={menuOpen} aria-label={navigation.openMenu} className="circle-action menu-action" onClick={(event) => {
               drawerTriggerRef.current = event.currentTarget;
               focusDrawerSearch.current = false;
@@ -938,8 +967,26 @@ export function HeaderClient({
               <ThemeToggle labels={currentThemeLabels} withLabel />
               <LanguageCurrencyTrigger locale={locale} onClick={() => { closeMenu(); openLangModal(); }} />
               <Link href={withLocale("/cart", locale)} onClick={closeMenu} aria-label={cartLabel}><CartIcon /><span>{copy.cart}</span>{cartBadge}</Link>
-              <Link href={withLocale("/auth/sign-in", locale)} onClick={closeMenu}><span>{copy.signIn}</span><ArrowIcon /></Link>
+              {isAuthenticated ? (
+                <Link href={withLocale("/profile/bookings", locale)} onClick={closeMenu}>
+                  <span>{accountDisplayName(user, copy.myProfile)}</span>
+                  <ArrowIcon />
+                </Link>
+              ) : (
+                <Link href={withLocale("/auth/sign-in", locale)} onClick={closeMenu}><span>{copy.signIn}</span><ArrowIcon /></Link>
+              )}
             </div>
+            {isAuthenticated ? (
+              <div className="mobile-drawer-account" aria-label={copy.myProfile}>
+                <Link href={withLocale("/profile/bookings", locale)} onClick={closeMenu}><span>{copy.myBookings}</span><ArrowIcon /></Link>
+                <Link href={withLocale("/profile/favourites", locale)} onClick={closeMenu}><span>{copy.myFavorites}</span><ArrowIcon /></Link>
+                <Link href={withLocale("/profile/settings", locale)} onClick={closeMenu}><span>{copy.myProfile}</span><ArrowIcon /></Link>
+                <button type="button" className="mobile-drawer-signout" onClick={() => void handleMobileSignOut()}>
+                  <span>{copy.signOut}</span>
+                  <ArrowIcon />
+                </button>
+              </div>
+            ) : null}
             <div className="mobile-drawer-actions">
               <Link href={withLocale("/trips?main=special-offers", locale)} onClick={closeMenu}>{copy.specialOffer}</Link>
               <Link className="mobile-drawer-cta" href={withLocale("/make-your-trip", locale)} onClick={closeMenu}>{copy.makeTrip}<ArrowIcon /></Link>

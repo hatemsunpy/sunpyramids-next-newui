@@ -64,10 +64,9 @@ export async function AccountPage({ view = "profile", locale = "en" }: { view?: 
   const imagePreview = await getImageBlurDataURL("/images/Cairo_Egypt_Unsplash.webp");
   const heading = view === "bookings" ? copy.myBookings : view === "favourites" ? copy.myFavorites : copy.myProfile;
   const accountLinks = [
-    { label: copy.personalInfo, href: "/profile", active: view === "profile" },
     { label: copy.myBookings, href: "/profile/bookings", active: view === "bookings" },
     { label: copy.myFavorites, href: "/profile/favourites", active: view === "favourites" },
-    { label: copy.myProfile, href: "/profile/settings", active: view === "settings" },
+    { label: copy.myProfile, href: "/profile/settings", active: view === "settings" || view === "profile" },
   ];
   return (
     <main className="account-page">

@@ -502,3 +502,47 @@ it("updates the rental estimate for children and return service using the same c
   const cart = render(<CurrencyProvider><CartFlow /></CurrencyProvider>);
   await waitFor(() => expect(cart.container.querySelector(".cart-item-card")).toHaveTextContent("€26.40"));
 });
+
+it("blocks over-capacity rental submission and links to contact us until group size fits", async () => {
+  nextReplies.set("car/rental/search/for/route", [Response.json({ status: true, data: {
+    pickup_location_id: 1, destination_id: 2, prices: [
+      { from: 1, to: 3, car_type: "Sedan", oneway_price: 35, rounded_price: 70 },
+    ],
+  } })]);
+  const form = await fillRentalForm();
+  const submitButton = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+  expect(submitButton).toBeEnabled();
+
+  const increaseAdults = within(form.querySelectorAll(".traveler-counter-item")[0] as HTMLElement).getByText("+");
+  const decreaseAdults = within(form.querySelectorAll(".traveler-counter-item")[0] as HTMLElement).getByText("−");
+  fireEvent.click(increaseAdults);
+  fireEvent.click(increaseAdults);
+  fireEvent.click(increaseAdults);
+
+  expect(screen.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/contact-us");
+  expect(submitButton).toBeDisabled();
+
+  const requestCount = requests.length;
+  fireEvent.submit(form);
+  expect(requests).toHaveLength(requestCount);
+  expect(requests.some((r) => r.endpoint === "cart/rentals/append")).toBe(false);
+
+  fireEvent.click(decreaseAdults);
+  expect(submitButton).toBeEnabled();
+});
+
+it("shows a localized error instead of staying stuck loading when rental destinations fail", async () => {
+  nextReplies.set("car/rental/available/destinations", [Response.json({ message: "Unavailable" }, { status: 503 })]);
+  const { container } = render(<CurrencyProvider><PlannerRequestFlow route="rent-car" /></CurrencyProvider>);
+  const form = container.querySelector("form")!;
+  await waitFor(() => expect(form.querySelector('option[value="1"]')).toBeInTheDocument());
+
+  fill(form, "pickupLocationId", "1");
+
+  await waitFor(() =>
+    expect(container.querySelector("#planner-destinations-error")).toHaveTextContent(
+      "Destinations are temporarily unavailable. Select the pickup location again to retry.",
+    ),
+  );
+  expect(screen.queryByText("Loading destinations...")).not.toBeInTheDocument();
+});
