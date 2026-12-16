@@ -10,21 +10,18 @@ import {
   Eye,
   Mail,
   MapPin,
-  Package,
   ShieldCheck,
   Sparkles,
-  UserCheck,
-  Users,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { HomeNeedHelpForm } from "@/components/HomeNeedHelpForm";
 import ResponsiveImage from "@/components/ResponsiveImage";
+import { SolarEclipseEyewearShowcase } from "@/components/SolarEclipseEyewearShowcase";
 import { SolarEclipseOrderForm } from "@/components/SolarEclipseOrderForm";
 import { TourCard } from "@/components/TourCard";
 import {
   type EclipsePhaseKey,
-  type EclipseSalesOptionId,
   solarEclipseGlassesCopy,
 } from "@/components/solar-eclipse-glasses-copy";
 import { homeCopy } from "@/lib/home-copy";
@@ -42,12 +39,6 @@ function normalize(value: unknown): string {
     : "";
 }
 
-function SalesOptionIcon({ id }: { id: EclipseSalesOptionId }) {
-  if (id === "solo") return <UserCheck size={20} aria-hidden="true" />;
-  if (id === "family") return <Users size={20} aria-hidden="true" />;
-  return <Package size={20} aria-hidden="true" />;
-}
-
 function EclipsePhaseDiagram({ phase }: { phase: EclipsePhaseKey }) {
   return (
     <svg
@@ -61,35 +52,40 @@ function EclipsePhaseDiagram({ phase }: { phase: EclipsePhaseKey }) {
       <circle cx="32" cy="32" r="29" fill="#0d1b36" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.5" />
       {phase === "first-contact" && (
         <>
-          <circle cx="30" cy="32" r="15" fill="#f7951d" />
-          <circle cx="43" cy="28" r="14" fill="#0d1b36" />
+          <circle cx="28" cy="32" r="14" fill="#f7951d" />
+          <circle cx="39" cy="32" r="13" fill="#0d1b36" />
         </>
       )}
       {phase === "crescent" && (
         <>
-          <circle cx="30" cy="32" r="15" fill="#f7951d" />
-          <circle cx="35" cy="30" r="14.5" fill="#0d1b36" />
+          <circle cx="32" cy="32" r="14" fill="#f7951d" />
+          <circle cx="36" cy="32" r="13.5" fill="#0d1b36" />
         </>
       )}
       {phase === "totality" && (
         <>
-          <circle cx="32" cy="32" r="21" stroke="#f7951d" strokeOpacity="0.35" strokeWidth="5" />
-          <circle cx="32" cy="32" r="16" stroke="#f7951d" strokeWidth="2.5" />
-          <circle cx="32" cy="32" r="14.5" fill="#090f1d" />
+          <circle cx="32" cy="32" r="21" fill="url(#coronaGlow)" opacity="0.7" />
+          <circle cx="32" cy="32" r="13" fill="#091324" stroke="#f7951d" strokeWidth="1.8" />
+          <defs>
+            <radialGradient id="coronaGlow" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="45%" stopColor="#f7951d" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#f7951d" stopOpacity="0" />
+            </radialGradient>
+          </defs>
         </>
       )}
       {phase === "diamond-ring" && (
         <>
-          <circle cx="32" cy="32" r="16" stroke="#f7951d" strokeOpacity="0.85" strokeWidth="2" />
-          <circle cx="32" cy="32" r="14.5" fill="#090f1d" />
-          <circle cx="45" cy="23" r="4.5" fill="#ffffff" />
-          <circle cx="45" cy="23" r="7" fill="#f7951d" fillOpacity="0.45" />
+          <circle cx="32" cy="32" r="14" stroke="#f7951d" strokeOpacity="0.6" strokeWidth="2" />
+          <circle cx="32" cy="32" r="13" fill="#091324" />
+          <circle cx="44" cy="24" r="4" fill="#fff6d6" />
+          <circle cx="44" cy="24" r="7" fill="#f7951d" fillOpacity="0.45" />
         </>
       )}
       {phase === "fourth-contact" && (
         <>
-          <circle cx="34" cy="32" r="15" fill="#f7951d" />
-          <circle cx="21" cy="36" r="14" fill="#0d1b36" />
+          <circle cx="36" cy="32" r="14" fill="#f7951d" />
+          <circle cx="25" cy="32" r="13" fill="#0d1b36" />
         </>
       )}
     </svg>
@@ -172,23 +168,41 @@ export function SolarEclipseGlassesPage({
         </picture>
         <div className={styles.heroScrim} aria-hidden="true" />
         <div className={styles.heroContent}>
-          <nav className={styles.breadcrumb} aria-label={ui.home}>
-            <Link href={withLocale("/", locale)}>{ui.home}</Link>
-            <ChevronRight size={14} aria-hidden="true" />
-            <Link href={withLocale("/events", locale)}>{ui.events}</Link>
-            <ChevronRight size={14} aria-hidden="true" />
-            <span aria-current="page">{title}</span>
-          </nav>
-          <p className={styles.eyebrow}>{copy.heroEyebrow}</p>
-          <h1>{title}</h1>
-          <p className={styles.lead}>{lead}</p>
-          <div className={styles.heroActions}>
-            <a href="#order-eclipse-glasses" className={styles.primaryCta}>
-              {copy.primaryCta}
-            </a>
-            <Link href={withLocale("/trips?title=eclipse", locale)} className={styles.secondaryCta}>
-              {copy.secondaryCta}
-            </Link>
+          <div className={styles.heroTopBlock}>
+            <nav className={styles.breadcrumb} aria-label={ui.home}>
+              <Link href={withLocale("/", locale)}>{ui.home}</Link>
+              <ChevronRight size={14} aria-hidden="true" />
+              <Link href={withLocale("/events", locale)}>{ui.events}</Link>
+              <ChevronRight size={14} aria-hidden="true" />
+              <span aria-current="page">{title}</span>
+            </nav>
+            <p className={styles.eyebrow}>{copy.heroEyebrow}</p>
+            <h1>{title}</h1>
+          </div>
+
+          <div className={styles.heroBottomBlock}>
+            <p className={styles.lead}>{lead}</p>
+            <p className={styles.heroPriceBadge}>
+              <strong>{copy.heroPrice}</strong>
+              <span>{copy.heroPriceNote}</span>
+            </p>
+            <div className={styles.heroActions}>
+              <a
+                href={siteContact.whatsapp.contactUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.primaryCta}
+              >
+                {copy.primaryCta}
+              </a>
+              <Link href={withLocale("/trips?title=eclipse", locale)} className={styles.secondaryCta}>
+                {copy.secondaryCta}
+              </Link>
+              <a href="#order-eclipse-glasses" className={styles.heroReserveLink}>
+                <span>{copy.reserveFormCta}</span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
       </header>
@@ -231,55 +245,62 @@ export function SolarEclipseGlassesPage({
             </section>
           )}
 
-          <section className={styles.columnSection} aria-labelledby="eclipse-sales-heading">
+          <SolarEclipseEyewearShowcase
+            eyebrow={copy.showcaseEyebrow}
+            title={copy.showcaseTitle}
+            intro={copy.showcaseIntro}
+            modes={copy.showcaseModes}
+            flatlayCaption={copy.flatlayCaption}
+            finishesTitle={copy.finishesTitle}
+            finishes={copy.finishes}
+            inBoxTitle={copy.inBoxTitle}
+            inBoxItems={copy.inBoxItems}
+          />
+
+          <section className={styles.columnSection} aria-labelledby="eclipse-proof-heading">
             <header className={styles.sectionHeading}>
-              <h2 id="eclipse-sales-heading" className={styles.sectionTitle}>
-                {copy.salesTitle}
+              <h2 id="eclipse-proof-heading" className={styles.sectionTitle}>
+                {copy.proofTitle}
               </h2>
-              <p className={styles.sectionIntro}>{copy.salesIntro}</p>
+              <p className={styles.sectionIntro}>{copy.proofIntro}</p>
             </header>
-            <div className={styles.salesCardsGrid}>
-              {copy.salesOptions.map((option) => (
-                <article key={option.id} className={styles.salesCard}>
-                  <div className={styles.salesCardTop}>
-                    <span className={styles.salesCardIcon}>
-                      <SalesOptionIcon id={option.id} />
-                    </span>
-                    <span className={styles.salesAudience}>{option.audience}</span>
-                  </div>
-                  <h3>{option.title}</h3>
-                  <p className={styles.salesDescription}>{option.description}</p>
-                  <ul className={styles.salesHighlights}>
-                    {option.highlights.map((highlight) => (
-                      <li key={highlight}>
-                        <CheckCircle2 size={15} aria-hidden="true" />
-                        <span>{highlight}</span>
-                      </li>
-                    ))}
-                  </ul>
+            <div className={styles.proofGrid}>
+              {copy.proofStats.map((stat) => (
+                <article key={stat.value} className={styles.proofCard}>
+                  <strong>{stat.value}</strong>
+                  <p>{stat.detail}</p>
                 </article>
               ))}
             </div>
+            <div className={styles.orlabCard}>
+              <div className={styles.orlabIcon}>
+                <ShieldCheck size={20} aria-hidden="true" />
+              </div>
+              <div className={styles.orlabBody}>
+                <p>{copy.orlabNote}</p>
+                <p className={styles.partnerLine}>{copy.partnerLine}</p>
+              </div>
+            </div>
           </section>
 
-          <section className={styles.columnSection} aria-labelledby="eclipse-how-order-heading">
+          <section className={styles.columnSection} aria-labelledby="eclipse-specs-heading">
             <header className={styles.sectionHeading}>
-              <h2 id="eclipse-how-order-heading" className={styles.sectionTitle}>
-                {copy.howToOrderTitle}
+              <h2 id="eclipse-specs-heading" className={styles.sectionTitle}>
+                {copy.specsTitle}
               </h2>
-              <p className={styles.sectionIntro}>{copy.howToOrderIntro}</p>
             </header>
-            <ol className={styles.howStepsGrid}>
-              {copy.howToOrderSteps.map((step, index) => (
-                <li key={step.title} className={styles.howStepCard}>
-                  <span className={styles.stepBadge} aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <h3>{step.title}</h3>
-                  <p>{step.detail}</p>
-                </li>
-              ))}
-            </ol>
+            <div className={styles.specsTableWrap}>
+              <table className={styles.specsTable}>
+                <tbody>
+                  {copy.specsRows.map((row) => (
+                    <tr key={row.label}>
+                      <th scope="row">{row.label}</th>
+                      <td>{row.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section className={styles.columnSection} aria-labelledby="eclipse-phases-heading">
@@ -289,6 +310,7 @@ export function SolarEclipseGlassesPage({
               </h2>
               <p className={styles.sectionIntro}>{copy.phasesIntro}</p>
             </header>
+
             <div className={styles.timingCard}>
               <h3 className={styles.timingHeading}>{copy.timingTitle}</h3>
               <dl className={styles.timingGrid}>
@@ -308,6 +330,21 @@ export function SolarEclipseGlassesPage({
                 <strong className={styles.timingTotalValue}>{copy.timingTotalValue}</strong>
               </div>
             </div>
+
+            <Link
+              href={withLocale("/tour/egypt-solar-legacy-an-8-day-total-eclipse-journey", locale)}
+              className={styles.journeyBanner}
+            >
+              <div className={styles.journeyBannerCopy}>
+                <strong>{copy.journeyCardTitle}</strong>
+                <span>{copy.journeyCardSubtitle}</span>
+              </div>
+              <span className={styles.journeyBannerCta}>
+                <span>{copy.journeyCardCta}</span>
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </span>
+            </Link>
+
             <ol className={styles.phaseTimeline}>
               {copy.phases.map((phase) => (
                 <li
@@ -336,66 +373,46 @@ export function SolarEclipseGlassesPage({
             </ol>
           </section>
 
-          <section className={styles.columnSection} aria-labelledby="eclipse-iso-heading">
-            <div className={styles.isoGrid}>
-              <div className={styles.isoChecklist}>
-                <h2 id="eclipse-iso-heading" className={styles.sectionTitle}>
-                  {copy.isoTitle}
-                </h2>
-                <p className={styles.isoIntro}>{copy.isoIntro}</p>
-                <ol className={styles.checklist}>
-                  {copy.isoSteps.map((step, index) => (
-                    <li key={step}>
-                      <span className={styles.stepBadge} aria-hidden="true">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <div className={styles.stepContent}>
-                        <ShieldCheck size={18} aria-hidden="true" />
-                        <span>{step}</span>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+          <section className={styles.columnSection} aria-labelledby="eclipse-safe-heading">
+            <div className={styles.safeUnsafe}>
+              <h2 id="eclipse-safe-heading" className={styles.sectionTitle}>
+                {copy.safeTitle}
+              </h2>
+              <div className={styles.compareColumns}>
+                <div className={styles.safeCol}>
+                  <h3>
+                    <CheckCircle2 size={18} aria-hidden="true" />
+                    <span>{copy.safeHeading}</span>
+                  </h3>
+                  <ul>
+                    {copy.safeItems.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className={styles.unsafeCol}>
+                  <h3>
+                    <XCircle size={18} aria-hidden="true" />
+                    <span>{copy.unsafeHeading}</span>
+                  </h3>
+                  <ul>
+                    {copy.unsafeItems.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
               </div>
 
-              <div className={styles.safeUnsafe}>
-                <h2 className={styles.sectionTitle}>{copy.safeTitle}</h2>
-                <div className={styles.compareColumns}>
-                  <div className={styles.safeCol}>
-                    <h3>
-                      <CheckCircle2 size={18} aria-hidden="true" />
-                      <span>{copy.safeHeading}</span>
-                    </h3>
-                    <ul>
-                      {copy.safeItems.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className={styles.unsafeCol}>
-                    <h3>
-                      <XCircle size={18} aria-hidden="true" />
-                      <span>{copy.unsafeHeading}</span>
-                    </h3>
-                    <ul>
-                      {copy.unsafeItems.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
+              <div className={styles.opticsCallout} role="note">
+                <div className={styles.opticsIcon}>
+                  <Camera size={20} aria-hidden="true" />
                 </div>
-
-                <div className={styles.opticsCallout} role="note">
-                  <div className={styles.opticsIcon}>
-                    <Camera size={20} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h3>
-                      <AlertTriangle size={16} aria-hidden="true" />
-                      <span>{copy.opticsTitle}</span>
-                    </h3>
-                    <p>{copy.opticsWarning}</p>
-                  </div>
+                <div>
+                  <h3>
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>{copy.opticsTitle}</span>
+                  </h3>
+                  <p>{copy.opticsWarning}</p>
                 </div>
               </div>
             </div>
@@ -442,6 +459,31 @@ export function SolarEclipseGlassesPage({
                   ))}
                 </tbody>
               </table>
+            </div>
+          </section>
+
+          <section className={styles.columnSection} aria-labelledby="eclipse-how-order-heading">
+            <header className={styles.sectionHeading}>
+              <h2 id="eclipse-how-order-heading" className={styles.sectionTitle}>
+                {copy.howToOrderTitle}
+              </h2>
+              <p className={styles.sectionIntro}>{copy.howToOrderIntro}</p>
+            </header>
+            <ol className={styles.howStepsGrid}>
+              {copy.howToOrderSteps.map((step, index) => (
+                <li key={step.title} className={styles.howStepCard}>
+                  <span className={styles.stepBadge} aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3>{step.title}</h3>
+                  <p>{step.detail}</p>
+                </li>
+              ))}
+            </ol>
+            <p className={styles.deadlineBanner}>{copy.preOrderDeadline}</p>
+            <div className={styles.nonBookedBox}>
+              <h3>{copy.nonBookedTitle}</h3>
+              <p>{copy.nonBookedDetail}</p>
             </div>
           </section>
         </div>
@@ -575,6 +617,20 @@ export function SolarEclipseGlassesPage({
               <span className={styles.inquiryActionLabel}>{ui.contact}</span>
               <ArrowUpRight size={18} className={styles.inquiryActionArrow} aria-hidden="true" />
             </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.safetyFooterSection} aria-labelledby="eclipse-safety-footer-heading">
+        <div className={styles.container}>
+          <div className={styles.safetyNoticeCard} role="note">
+            <span className={styles.safetyNoticeIcon} aria-hidden="true">
+              <AlertTriangle size={20} />
+            </span>
+            <div>
+              <h2 id="eclipse-safety-footer-heading">{copy.safetyFooterTitle}</h2>
+              <p>{copy.safetyFooterLine}</p>
+            </div>
           </div>
         </div>
       </section>

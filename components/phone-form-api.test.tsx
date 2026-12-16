@@ -238,17 +238,40 @@ it("uses rental route response status and ignores a stale response after changin
   expect(form.querySelector('select[name="destinationId"]')).toHaveValue("");
   await waitFor(() => expect(form.querySelector('select[name="destinationId"]')).toBeEnabled());
   fill(form, "destinationId", "2");
-  expect(await screen.findByText("Matching route found")).toHaveClass("is-available");
+  expect(await screen.findByText("Rental route is available.")).toHaveClass("is-available");
 
   await act(async () => { finishFirstRoute(Response.json({ status: false, message: "Old route not available" })); });
   expect(screen.queryByText("Old route not available")).not.toBeInTheDocument();
-  expect(screen.getByText("Matching route found")).toHaveClass("is-available");
+  expect(screen.getByText("Rental route is available.")).toHaveClass("is-available");
 
   fill(form, "pickupLocationId", "1");
-  expect(screen.queryByText("Matching route found")).not.toBeInTheDocument();
+  expect(screen.queryByText("Rental route is available.")).not.toBeInTheDocument();
   await waitFor(() => expect(form.querySelector('select[name="destinationId"]')).toBeEnabled());
   fill(form, "destinationId", "2");
   expect(await screen.findByText("Route not available")).toHaveClass("is-unavailable");
+});
+
+it("keeps countries usable and shows a localized refresh hint when locations fail", async () => {
+  nextReplies.set("locations", [Response.json({ message: "Unavailable" }, { status: 503 })]);
+  const ui = render(<CurrencyProvider><PlannerRequestFlow route="rent-car" /></CurrencyProvider>);
+  await fillPhone();
+  expect(await screen.findByText("Locations are temporarily unavailable. Refresh the page to try again.")).toBeInTheDocument();
+  // Countries still loaded independently: the phone field remains interactive.
+  expect(screen.getByRole("textbox", { name: "Phone number without country code" })).toBeEnabled();
+});
+
+it("does not discard successful countries when locations fail during submit validation", async () => {
+  nextReplies.set("locations", [Response.json({ message: "Unavailable" }, { status: 503 })]);
+  const { container } = render(<CurrencyProvider><PlannerRequestFlow route="rent-car" /></CurrencyProvider>);
+  await fillPhone();
+  const form = container.querySelector("form")!;
+  const requestCount = requests.length;
+  fireEvent.submit(form);
+  expect(form.querySelector("#planner-locations-error")).toBeInTheDocument();
+  // No route check / cart append is attempted while locations are down.
+  expect(requests).toHaveLength(requestCount);
+  expect(requests.some((request) => request.endpoint === "car/rental/search/for/route")).toBe(false);
+  expect(requests.some((request) => request.endpoint === "cart/rentals/append")).toBe(false);
 });
 
 it("retries a declined rental and sends a single append while the next attempt is pending", async () => {
@@ -446,4 +469,36 @@ it("shows inline tour-inquiry errors and focuses the first missing field", async
   fill(form, "name", "Test Guest");
   expect(name).not.toHaveAttribute("aria-invalid");
   expect(ui.container.querySelector("#tour-inquiry-name-error")).toBeNull();
+});
+
+it("updates the rental estimate for children and return service using the same currency as the cart", async () => {
+  const currency = { id: 9, title: "Euro", name: "EUR", symbol: "€", exchange_rate: 0.8 };
+  nextReplies.set("currencies", [Response.json({ data: [currency] }), Response.json({ data: [currency] })]);
+  nextReplies.set("car/rental/search/for/route", [Response.json({ status: true, data: {
+    pickup_location_id: 2, destination_id: 1, prices: [
+      { from: 1, to: 1, car_type: "Small", oneway_price: 10, rounded_price: 18 },
+      { from: 2, to: 3, car_type: "Large", oneway_price: 20, rounded_price: 33 },
+    ],
+  } })]);
+  const ui = render(<CurrencyProvider><PlannerRequestFlow route="rent-car" /></CurrencyProvider>);
+  const form = ui.container.querySelector("form")!;
+  await fillPhone();
+  fill(form, "pickupLocationId", "1");
+  await waitFor(() => expect(form.querySelector('select[name="destinationId"]')).toBeEnabled());
+  fill(form, "destinationId", "2");
+  expect(await screen.findByText("€8.00 EUR")).toBeVisible();
+  fireEvent.click(within(form.querySelectorAll(".traveler-counter-item")[1] as HTMLElement).getByText("+"));
+  expect(screen.getByText("Large")).toBeVisible();
+  expect(screen.getByText("€16.00 EUR")).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: /round trip/i }));
+  expect(screen.getByText("€26.40 EUR")).toBeVisible();
+  expect(requests.filter(r => r.endpoint === "car/rental/search/for/route")).toHaveLength(1);
+  fill(form, "pickupLocationId", "");
+  expect(screen.queryByText("€26.40 EUR")).not.toBeInTheDocument();
+  ui.unmount();
+  nextReplies.set("cart/list", [Response.json({ data: [{
+    type: "rental", id: 8, car_type: "Large", adults: 1, children: 1, car_route_price: 33,
+  }] })]);
+  const cart = render(<CurrencyProvider><CartFlow /></CurrencyProvider>);
+  await waitFor(() => expect(cart.container.querySelector(".cart-item-card")).toHaveTextContent("€26.40"));
 });

@@ -597,6 +597,27 @@
   // ---------------------------------------------------------------------------
   // 6. Accessible Traveler Steppers
   // ---------------------------------------------------------------------------
+  .rental-estimate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1rem;
+    padding: 1rem;
+    background: var(--spt-anchor-soft);
+    border-radius: var(--spt-radius-sm);
+    color: var(--spt-ink);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+
+    strong {
+      display: block;
+      color: var(--spt-anchor);
+      font-size: 1.125rem;
+    }
+  }
+
   .planner-travelers-card {
     background: var(--spt-surface);
     border: 1px solid var(--spt-border);
