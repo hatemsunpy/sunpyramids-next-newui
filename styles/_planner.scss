@@ -616,6 +616,28 @@
       color: var(--spt-anchor);
       font-size: 1.125rem;
     }
+
+    .rental-estimate-warning {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      width: 100%;
+    }
+
+    .rental-estimate-contact {
+      color: var(--spt-anchor);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      white-space: nowrap;
+
+      &:hover,
+      &:focus-visible {
+        opacity: 0.85;
+      }
+    }
   }
 
   .planner-travelers-card {

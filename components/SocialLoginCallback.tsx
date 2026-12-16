@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useProgressRouter as useRouter } from "@/components/useProgressRouter";
 import { useEffect, useState } from "react";
 import type { Locale } from "@/types/api";
+import { extractAuthSessionUser, notifyAuthChanged } from "@/lib/auth-session";
+import { notifyCartChanged } from "@/lib/cart-list";
 import { setCookie } from "@/lib/client-api";
 import { withLocale } from "@/lib/locales";
 import { APPROVED_BRAND_LOGO } from "@/lib/site-contact";
@@ -27,6 +29,8 @@ export function SocialLoginCallback({ locale = "en" }: { locale?: Locale }) {
       if (!user || typeof user !== "object") throw new Error("Invalid user payload");
       setCookie("sunpyramids-token", token);
       setCookie("sunpyramids-user", null);
+      notifyAuthChanged({ token, user: extractAuthSessionUser(user) });
+      notifyCartChanged();
       router.replace(withLocale("/", locale));
     } catch {
       queueMicrotask(() => setError("The social login response could not be verified."));

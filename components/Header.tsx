@@ -25,6 +25,11 @@ const HEADER_UI_LABEL_KEYS = [
   "search",
   "cart",
   "signIn",
+  "personalInfo",
+  "myBookings",
+  "myFavorites",
+  "myProfile",
+  "signOut",
   "specialOffer",
   "makeTrip",
 ] as const;

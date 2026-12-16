@@ -1,7 +1,7 @@
 "use client";
 
 import { bookingCopy } from "@/lib/booking-copy";
-import { RentalEstimate, type RentalRoute } from "@/components/RentalEstimate";
+import { RentalEstimate, rentalCapacityWarning, resolveRentalBand, type RentalRoute } from "@/components/RentalEstimate";
 import { plannerCopy } from "@/lib/planner-copy";
 import Link from "next/link";
 import Image from "@/components/ResponsiveImage";
@@ -36,6 +36,7 @@ import {
   interpolateFieldMessage,
   isValidEmailValue,
 } from "@/lib/form-validation-copy";
+import { extractAuthSessionUser, logoutAuthSession, notifyAuthChanged } from "@/lib/auth-session";
 import { fetchCartList, notifyCartChanged } from "@/lib/cart-list";
 import { navigationCopy } from "@/lib/navigation-copy";
 import { siteContact } from "@/lib/site-contact";
@@ -362,13 +363,21 @@ export function AuthFlow({ mode, locale = "en" }: { mode: string; locale?: Local
         const password = String(form.get("password") || "");
         const remember = form.get("signSave") === "on";
         const res = await apiPost<ApiResponse<{ accessToken?: string; [key: string]: unknown }>>("auth/login", { email, password }, locale);
-        if (res.data?.accessToken) {
-          setCookie("sunpyramids-token", res.data.accessToken);
-          // Reload hydration comes from profile/me. Avoid duplicating the full
-          // user/profile payload in a JavaScript-readable cookie.
-          setCookie("sunpyramids-user", null);
-          setCookie("sunpyramids-email", remember ? email : null);
+        const accessToken = typeof res.data?.accessToken === "string" ? res.data.accessToken : "";
+        if (res.status === false || !accessToken) {
+          const errMsg = res.message || copy.messageError;
+          setState("error");
+          setMessage(errMsg);
+          toast.error(errMsg);
+          return;
         }
+        setCookie("sunpyramids-token", accessToken);
+        // Reload hydration comes from profile/me. Avoid duplicating the full
+        // user/profile payload in a JavaScript-readable cookie.
+        setCookie("sunpyramids-user", null);
+        setCookie("sunpyramids-email", remember ? email : null);
+        notifyAuthChanged({ token: accessToken, user: extractAuthSessionUser(res.data) });
+        notifyCartChanged();
         setMessage(res.message || "Signed in successfully.");
         toast.success(res.message || tCopy.signedIn);
         setState("success");
@@ -681,6 +690,10 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
         const me = await apiGet<ApiResponse<Record<string, unknown>>>("profile/me", locale, true);
         const liveUser = me.data ?? null;
         setUser(liveUser);
+        const currentToken = getCookie("sunpyramids-token");
+        if (currentToken && liveUser) {
+          notifyAuthChanged({ token: currentToken, user: extractAuthSessionUser(liveUser) });
+        }
         if (view === "bookings") {
           const res = await apiGet<ApiResponse<{ data?: any[] }>>("bookings?page_limit=200&includes=currency,tours", locale);
           setItems(Array.isArray(res.data?.data) ? res.data.data : []);
@@ -693,6 +706,7 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
         if (error instanceof ApiClientError && error.status === 401) {
           setCookie("sunpyramids-token", null);
           setCookie("sunpyramids-user", null);
+          notifyAuthChanged();
           notifyCartChanged();
           setIsAuthenticated(false);
         }
@@ -705,18 +719,10 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
   }, [locale, view]);
 
   async function logout() {
-    try {
-      await apiPost<ApiResponse>("profile/logout", {}, locale, true);
-    } catch {
-      // Local logout must still complete when a stale token cannot be revoked.
-    } finally {
-      setCookie("sunpyramids-token", null);
-      setCookie("sunpyramids-user", null);
-      notifyCartChanged();
-      setIsAuthenticated(false);
-      toast.info(tCopy.signedOut);
-      router.push(withLocale("/", locale));
-    }
+    await logoutAuthSession(locale);
+    setIsAuthenticated(false);
+    toast.info(tCopy.signedOut);
+    router.push(withLocale("/", locale));
   }
 
   async function updateProfile(event: FormEvent<HTMLFormElement>) {
@@ -744,6 +750,10 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
       const me = await apiGet<ApiResponse<Record<string, unknown>>>("profile/me", locale, true);
       if (me.data) {
         setUser(me.data);
+        const currentToken = getCookie("sunpyramids-token");
+        if (currentToken) {
+          notifyAuthChanged({ token: currentToken, user: extractAuthSessionUser(me.data) });
+        }
       }
       setState("success");
       setMessage(res.message || "Profile updated successfully.");
@@ -776,6 +786,10 @@ export function AccountFlow({ view = "profile", locale = "en" }: { view?: string
       const me = await apiGet<ApiResponse<Record<string, unknown>>>("profile/me", locale, true);
       if (me.data) {
         setUser(me.data);
+        const currentToken = getCookie("sunpyramids-token");
+        if (currentToken) {
+          notifyAuthChanged({ token: currentToken, user: extractAuthSessionUser(me.data) });
+        }
       }
       setState("success");
       setMessage(res.message || "Profile image updated successfully.");
@@ -2252,12 +2266,18 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
   const [countries, setCountries] = useState<PhoneCountry[]>([]);
   const [countryLoadState, setCountryLoadState] = useState<PhoneCountryLoadState>("loading");
   const [locationLoadState, setLocationLoadState] = useState<PhoneCountryLoadState>("loading");
+  const [destinationLoadState, setDestinationLoadState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [pickupLocationId, setPickupLocationId] = useState("");
   const [destinationId, setDestinationId] = useState("");
   const [routeFeedback, setRouteFeedback] = useState<{ message: string; available: boolean; route?: RentalRoute } | null>(null);
   const [plannerErrors, setPlannerErrors] = useState<Record<string, string>>({});
   const routeRequestVersion = useRef(0);
   const rentalSubmitLocked = useRef(false);
+  const isRentalOverCapacity = Boolean(
+    isCar &&
+    routeFeedback?.available &&
+    resolveRentalBand(routeFeedback.route, pickupLocationId, destinationId, adults + children).overCapacity,
+  );
 
   function clearPlannerError(key: string) {
     setPlannerErrors((current) => {
@@ -2333,14 +2353,25 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
     setDestinations([]);
     setRouteFeedback(null);
     clearRentalError();
-    if (!pickupId) return;
+    if (!pickupId) {
+      setDestinationLoadState("idle");
+      return;
+    }
+    setDestinationLoadState("loading");
     try {
       const res = await apiPost<ApiResponse<any[]>>("car/rental/available/destinations", {
         pickup_location_id: Number(pickupId),
       }, locale);
-      if (version === routeRequestVersion.current) setDestinations(Array.isArray(res.data) ? res.data : []);
+      if (version === routeRequestVersion.current) {
+        const rows = Array.isArray(res.data) ? res.data : [];
+        setDestinations(rows);
+        setDestinationLoadState(res.status === false ? "error" : "ready");
+      }
     } catch {
-      if (version === routeRequestVersion.current) setDestinations([]);
+      if (version === routeRequestVersion.current) {
+        setDestinations([]);
+        setDestinationLoadState("error");
+      }
     }
   }
 
@@ -2449,6 +2480,13 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
     setPlannerErrors({});
     if (countryLoadState !== "ready") {
       const errMsg = copy.countryCodesUnavailable;
+      setState("error");
+      setMessage(errMsg);
+      toast.error(errMsg);
+      return;
+    }
+    if (isRentalOverCapacity) {
+      const errMsg = rentalCapacityWarning(locale);
       setState("error");
       setMessage(errMsg);
       toast.error(errMsg);
@@ -2693,8 +2731,10 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
                     placeholder={
                       !pickupLocationId
                         ? labels.selectPickupFirst
-                        : destinations.length === 0
+                        : destinationLoadState === "loading"
                         ? labels.loadingDestinations
+                        : destinationLoadState === "error"
+                        ? labels.destinationsUnavailable
                         : copy.dropoffLocation || "Choose Destination City"
                     }
                     variant="boxed"
@@ -2716,6 +2756,12 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
                   <p id="planner-drop-loc-error" className="field-inline-error" role="alert">
                     <AlertCircle size={14} className="field-error-icon" aria-hidden="true" />
                     <span>{plannerErrors.destinationId}</span>
+                  </p>
+                ) : null}
+                {isCar && destinationLoadState === "error" ? (
+                  <p id="planner-destinations-error" className="field-inline-error destinations-unavailable" role="alert">
+                    <AlertCircle size={14} className="field-error-icon" aria-hidden="true" />
+                    <span>{labels.destinationsUnavailable}</span>
                   </p>
                 ) : null}
                 {routeFeedback && (
@@ -3008,7 +3054,10 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
                 type="button"
                 aria-label={travelerLabels.decrease.replace("{label}", copy.adults.toLocaleLowerCase(locale))}
                 disabled={adults <= 1}
-                onClick={() => setAdults((prev) => Math.max(1, prev - 1))}
+                onClick={() => {
+                  setAdults((prev) => Math.max(1, prev - 1));
+                  clearRentalError();
+                }}
               >
                 &minus;
               </button>
@@ -3016,7 +3065,10 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
               <button
                 type="button"
                 aria-label={travelerLabels.increase.replace("{label}", copy.adults.toLocaleLowerCase(locale))}
-                onClick={() => setAdults((prev) => prev + 1)}
+                onClick={() => {
+                  setAdults((prev) => prev + 1);
+                  clearRentalError();
+                }}
               >
                 +
               </button>
@@ -3033,7 +3085,10 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
                 type="button"
                 aria-label={travelerLabels.decrease.replace("{label}", copy.children.toLocaleLowerCase(locale))}
                 disabled={children <= 0}
-                onClick={() => setChildren((prev) => Math.max(0, prev - 1))}
+                onClick={() => {
+                  setChildren((prev) => Math.max(0, prev - 1));
+                  clearRentalError();
+                }}
               >
                 &minus;
               </button>
@@ -3041,7 +3096,10 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
               <button
                 type="button"
                 aria-label={travelerLabels.increase.replace("{label}", copy.children.toLocaleLowerCase(locale))}
-                onClick={() => setChildren((prev) => prev + 1)}
+                onClick={() => {
+                  setChildren((prev) => prev + 1);
+                  clearRentalError();
+                }}
               >
                 +
               </button>
@@ -3267,7 +3325,7 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
         <button
           className="btn-submit-planner"
           type="submit"
-          disabled={state === "loading" || (isCar && state === "success") || countryLoadState !== "ready"}
+          disabled={state === "loading" || (isCar && state === "success") || countryLoadState !== "ready" || isRentalOverCapacity}
         >
           {state === "loading" ? (
             <span>{labels.working}</span>

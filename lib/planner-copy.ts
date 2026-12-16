@@ -48,6 +48,7 @@ const en = {
   returnBeforePickup: "The return must be on or after the pickup date and time.",
   routeAvailable: "Rental route is available.",
   locationsUnavailable: "Locations are temporarily unavailable. Refresh the page to try again.",
+  destinationsUnavailable: "Destinations are temporarily unavailable. Select the pickup location again to retry.",
 };
 
 const copies = {
@@ -100,6 +101,7 @@ const copies = {
     endDateBeforeStart: "La date de départ doit être la même que la date d’arrivée ou être postérieure.",
     routeAvailable: "L'itinéraire de location est disponible.",
     locationsUnavailable: "Les lieux sont temporairement indisponibles. Actualisez la page pour réessayer.",
+    destinationsUnavailable: "Les destinations sont temporairement indisponibles. Sélectionnez à nouveau le lieu de prise en charge pour réessayer.",
   },
   de: {
     transferType: "Transferart",
@@ -149,6 +151,7 @@ const copies = {
     endDateBeforeStart: "Das Abreisedatum darf nicht vor dem Anreisedatum liegen.",
     routeAvailable: "Die Mietstrecke ist verfügbar.",
     locationsUnavailable: "Die Orte sind vorübergehend nicht verfügbar. Aktualisieren Sie die Seite, um es erneut zu versuchen.",
+    destinationsUnavailable: "Die Ziele sind vorübergehend nicht verfügbar. Wählen Sie den Abholort erneut aus, um es noch einmal zu versuchen.",
   },
   it: {
     transferType: "Tipo di trasferimento",
@@ -198,6 +201,7 @@ const copies = {
     endDateBeforeStart: "La partenza deve essere il giorno dell’arrivo o un giorno successivo.",
     routeAvailable: "L'itinerario del noleggio è disponibile.",
     locationsUnavailable: "Le località sono temporaneamente non disponibili. Aggiorna la pagina per riprovare.",
+    destinationsUnavailable: "Le destinazioni sono temporaneamente non disponibili. Seleziona di nuovo il luogo di prelievo per riprovare.",
   },
   pt: {
     transferType: "Tipo de traslado",
@@ -247,6 +251,7 @@ const copies = {
     endDateBeforeStart: "A data de partida deve ser igual ou posterior à data de chegada.",
     routeAvailable: "A rota de aluguel está disponível.",
     locationsUnavailable: "Os locais estão temporariamente indisponíveis. Atualize a página para tentar novamente.",
+    destinationsUnavailable: "Os destinos estão temporariamente indisponíveis. Selecione novamente o local de retirada para tentar novamente.",
   },
   es: {
     transferType: "Tipo de traslado",
@@ -296,6 +301,7 @@ const copies = {
     endDateBeforeStart: "La fecha de salida debe ser igual o posterior a la fecha de llegada.",
     routeAvailable: "La ruta de alquiler está disponible.",
     locationsUnavailable: "Las ubicaciones están temporalmente no disponibles. Actualiza la página para volver a intentarlo.",
+    destinationsUnavailable: "Los destinos están temporalmente no disponibles. Vuelve a seleccionar el lugar de recogida para intentarlo de nuevo.",
   },
   zh: {
     transferType: "接送类型",
@@ -345,6 +351,7 @@ const copies = {
     endDateBeforeStart: "离开日期必须为抵达当天或之后。",
     routeAvailable: "租车路线可用。",
     locationsUnavailable: "地点暂时不可用。请刷新页面后重试。",
+    destinationsUnavailable: "目的地暂时不可用。请重新选择接客地点后重试。",
   },
 } satisfies Record<Locale, typeof en>;
 
