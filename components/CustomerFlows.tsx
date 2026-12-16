@@ -1,6 +1,7 @@
 "use client";
 
 import { bookingCopy } from "@/lib/booking-copy";
+import { RentalEstimate, type RentalRoute } from "@/components/RentalEstimate";
 import { plannerCopy } from "@/lib/planner-copy";
 import Link from "next/link";
 import Image from "@/components/ResponsiveImage";
@@ -2250,9 +2251,10 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
   const [destinations, setDestinations] = useState<any[]>([]);
   const [countries, setCountries] = useState<PhoneCountry[]>([]);
   const [countryLoadState, setCountryLoadState] = useState<PhoneCountryLoadState>("loading");
+  const [locationLoadState, setLocationLoadState] = useState<PhoneCountryLoadState>("loading");
   const [pickupLocationId, setPickupLocationId] = useState("");
   const [destinationId, setDestinationId] = useState("");
-  const [routeFeedback, setRouteFeedback] = useState<{ message: string; available: boolean } | null>(null);
+  const [routeFeedback, setRouteFeedback] = useState<{ message: string; available: boolean; route?: RentalRoute } | null>(null);
   const [plannerErrors, setPlannerErrors] = useState<Record<string, string>>({});
   const routeRequestVersion = useRef(0);
   const rentalSubmitLocked = useRef(false);
@@ -2294,24 +2296,27 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
   }
 
   useEffect(() => {
-    async function loadOptions() {
-      setCountryLoadState("loading");
-      try {
-        const [countryRes, locationRes] = await Promise.all([
-          apiGet<ApiResponse<PhoneCountry[]>>("countries", locale, false),
-          isCar ? apiGet<ApiResponse<{ data?: any[] }>>("locations?page_limit=200&order_by=id,asc", locale, false) : Promise.resolve(null),
-        ]);
-        const loadedCountries = Array.isArray(countryRes.data) ? countryRes.data : [];
-        setCountries(loadedCountries);
-        setCountryLoadState(loadedCountries.length > 0 ? "ready" : "error");
-        if (locationRes) setLocations(Array.isArray(locationRes.data?.data) ? locationRes.data.data : []);
-      } catch {
-        setCountries([]);
-        setCountryLoadState("error");
-        setLocations([]);
-      }
+    let active = true;
+    apiGet<ApiResponse<PhoneCountry[]>>("countries", locale, false)
+      .then(res => Array.isArray(res.data) ? res.data : [])
+      .catch(() => [])
+      .then(rows => {
+        if (!active) return;
+        setCountries(rows);
+        setCountryLoadState(rows.length ? "ready" : "error");
+      });
+
+    if (isCar) {
+      apiGet<ApiResponse<{ data?: any[] }>>("locations?page_limit=200&order_by=id,asc", locale, false)
+        .then(res => Array.isArray(res.data?.data) ? res.data.data : [])
+        .catch(() => [])
+        .then(rows => {
+          if (!active) return;
+          setLocations(rows);
+          setLocationLoadState(rows.length ? "ready" : "error");
+        });
     }
-    loadOptions();
+    return () => { active = false; };
   }, [isCar, locale]);
 
   function clearRentalError() {
@@ -2346,13 +2351,13 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
     clearRentalError();
     if (!pickupLocationId || !destId) return;
     try {
-      const res = await apiPost<ApiResponse>("car/rental/search/for/route", {
+      const res = await apiPost<ApiResponse<RentalRoute>>("car/rental/search/for/route", {
         pickup_location_id: Number(pickupLocationId),
         destination_id: Number(destId),
       }, locale);
       if (version === routeRequestVersion.current) {
         const available = res.status !== false;
-        setRouteFeedback({ available, message: res.message || (available ? "Rental route is available." : copy.messageError) });
+        setRouteFeedback({ available, route: res.data, message: available ? labels.routeAvailable : res.message || copy.messageError });
       }
     } catch (error) {
       if (version === routeRequestVersion.current) {
@@ -2664,6 +2669,12 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
                   <p id="planner-pickup-loc-error" className="field-inline-error" role="alert">
                     <AlertCircle size={14} className="field-error-icon" aria-hidden="true" />
                     <span>{plannerErrors.pickupLocationId}</span>
+                  </p>
+                ) : null}
+                {isCar && locationLoadState === "error" ? (
+                  <p id="planner-locations-error" className="field-inline-error locations-unavailable" role="alert">
+                    <AlertCircle size={14} className="field-error-icon" aria-hidden="true" />
+                    <span>{labels.locationsUnavailable}</span>
                   </p>
                 ) : null}
               </div>
@@ -3064,6 +3075,17 @@ export function PlannerRequestFlow({ route, locale = "en", initialTripTiming = d
             </div>
           )}
         </div>
+
+        {isCar && routeFeedback?.available && (
+          <RentalEstimate
+            route={routeFeedback.route}
+            pickup={pickupLocationId}
+            destination={destinationId}
+            passengers={adults + children}
+            roundTrip={carType === "roundTrip"}
+            locale={locale}
+          />
+        )}
 
         {/* Hidden inputs to preserve FormData parity */}
         <input type="hidden" name="adults" value={adults} />

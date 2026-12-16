@@ -13,8 +13,9 @@ vi.mock("@/lib/recaptcha", () => ({ generateRecaptchaToken: vi.fn().mockResolved
 import { SolarEclipseGlassesPage } from "@/components/SolarEclipseGlassesPage";
 import { mergeUniqueTours } from "@/components/SolarEclipseGlassesRoute";
 import { SolarEclipseOrderForm } from "@/components/SolarEclipseOrderForm";
+import { solarEclipseGlassesCopy } from "@/components/solar-eclipse-glasses-copy";
 import { apiGet, apiPost } from "@/lib/client-api";
-import type { ApiPage, Tour } from "@/types/api";
+import type { ApiPage, Locale, Tour } from "@/types/api";
 
 beforeEach(() => {
   vi.mocked(apiGet).mockResolvedValue({
@@ -33,7 +34,7 @@ afterEach(() => {
 
 const page: ApiPage = {
   title: "Solar Eclipse Glasses Guide",
-  short_description: "Learn how to view the 2027 eclipse safely.",
+  short_description: "One frame for 2 August at Karnak, for the Egyptian sun, and for home.",
   content: "<p>Dynamic CMS content here.</p>",
   gallery: ["https://example.com/img1.jpg"],
 };
@@ -43,54 +44,107 @@ const tours: Tour[] = [
 ];
 
 describe("SolarEclipseGlassesPage", () => {
-  it("renders hero title, sales CTAs, breadcrumbs, and 4 key facts", () => {
+  it("renders hero title, price badge, campaign CTAs, breadcrumbs, and 4 key facts below hero", () => {
     render(<SolarEclipseGlassesPage page={page} event={null} tours={tours} locale="en" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Solar Eclipse Glasses Guide");
-    expect(screen.getByRole("link", { name: "Order Eclipse Glasses" })).toHaveAttribute(
+    expect(screen.getAllByText("USD 230").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("link", { name: "Reserve on WhatsApp" })).toHaveAttribute(
       "href",
-      "#order-eclipse-glasses",
+      expect.stringContaining("201095888830"),
     );
-    expect(screen.getByRole("link", { name: "View Eclipse Tours" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "See our eclipse tours" })).toHaveAttribute(
       "href",
       "/trips?title=eclipse",
     );
+    expect(screen.getByRole("link", { name: "Reserve Your Set" })).toHaveAttribute(
+      "href",
+      "#order-eclipse-glasses",
+    );
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
-    expect(screen.getByText("2 Aug 2027")).toBeInTheDocument();
-    expect(screen.getByText("ISO 12312-2")).toBeInTheDocument();
+    expect(screen.getByText("2 Aug 2027 · Karnak")).toBeInTheDocument();
     expect(screen.getByText("6m 22s")).toBeInTheDocument();
-    expect(screen.getByText("Cairo · Luxor · Aswan")).toBeInTheDocument();
+    expect(screen.getAllByText("Meets ISO 12312-2:2015").length).toBeGreaterThan(0);
+    expect(screen.getByText("USD 230 · Pre-order by 1 Jul")).toBeInTheDocument();
   });
 
-  it("renders sales pack tiers, ordering steps, sticky order form sidebar, and bottom help form", () => {
+  it("renders all 4 brochure eyewear images, interactive mode tabs, and In the Box checklist", () => {
     render(<SolarEclipseGlassesPage page={page} event={null} tours={tours} locale="en" />);
-    expect(screen.getByText("Order Options for Travelers, Families & Groups")).toBeInTheDocument();
-    expect(screen.getByText("Solo & Couple Packs")).toBeInTheDocument();
-    expect(screen.getByText("Family & Small Group Packs")).toBeInTheDocument();
-    expect(screen.getByText("Bulk, Cruise & Event Orders")).toBeInTheDocument();
-    expect(screen.getByText("How Ordering & Coordination in Egypt Works")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "One Frame, Three Ways to Wear It" })).toBeInTheDocument();
+
+    const imgs = Array.from(document.querySelectorAll('img[src*="/images/eclipse-eyewear/"]')).map((img) =>
+      img.getAttribute("src"),
+    );
+    expect(imgs).toEqual(
+      expect.arrayContaining([
+        "/images/eclipse-eyewear/mode-eclipse.webp",
+        "/images/eclipse-eyewear/mode-daywear.webp",
+        "/images/eclipse-eyewear/mode-evening.webp",
+        "/images/eclipse-eyewear/frame-flatlay.webp",
+      ]),
+    );
+
+    const daywearTab = screen.getByRole("tab", { name: "Daywear" });
+    fireEvent.click(daywearTab);
+    expect(daywearTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(/Clip on the polarized UV400 overlay/i)).toBeInTheDocument();
+
+    const eveningTab = screen.getByRole("tab", { name: "Evening" });
+    fireEvent.click(eveningTab);
+    expect(eveningTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(/32 g recycled acetate frame indoors/i)).toBeInTheDocument();
+    expect(screen.getByText("Felt-lined hard protective carrying case")).toBeInTheDocument();
+  });
+
+  it("synchronizes Noir/Tortie finish two-way between showcase switcher and sticky order form", () => {
+    render(<SolarEclipseGlassesPage page={page} event={null} tours={tours} locale="en" />);
+    const tortieBtn = screen.getByRole("button", { name: /Tortie/i });
+    const tortieRadio = screen.getByRole("radio", { name: /^Tortie$/i });
+    const noirRadio = screen.getByRole("radio", { name: /^Noir$/i });
+
+    expect(noirRadio).toBeChecked();
+    fireEvent.click(tortieBtn);
+    expect(tortieBtn).toHaveAttribute("aria-pressed", "true");
+    expect(tortieRadio).toBeChecked();
+
+    fireEvent.click(noirRadio);
+    expect(noirRadio).toBeChecked();
+    expect(tortieBtn).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("renders Safety You Can Trust (ORLAB, AAS, Official HALO partner without HALO links), Specs, Ordering & Bottom Form", () => {
+    render(<SolarEclipseGlassesPage page={page} event={null} tours={tours} locale="en" />);
+    expect(screen.getByRole("heading", { name: "Safety You Can Trust" })).toBeInTheDocument();
+    expect(screen.getByText("0.00055%")).toBeInTheDocument();
+    expect(screen.getByText("AAS-Listed")).toBeInTheDocument();
+    expect(screen.getByText(/ORLAB, the Optics & Radiometry Laboratory at UNSW Sydney/i)).toBeInTheDocument();
+    expect(screen.getByText(/Official HALO partner/i)).toBeInTheDocument();
+    expect(screen.getByText("The Eclipse Eyewear Set (HALO Phoenix)")).toBeInTheDocument();
+    expect(screen.getByText(/Lens 49 mm · Bridge 21 mm · Temple 142 mm/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pre-order deadline: 1 July 2027/i)).toBeInTheDocument();
+    expect(screen.getByText("Not travelling with Sun Pyramids Tours?")).toBeInTheDocument();
     expect(document.getElementById("order-eclipse-glasses")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Order ISO 12312-2 Eclipse Glasses" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Request Quote & Availability" })).toBeInTheDocument();
     expect(document.querySelector(".home-help-panel-v2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Contact Now" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Only the silver eclipse overlay is for looking at the Sun\./i),
+    ).toBeInTheDocument();
   });
 
-  it("renders 5 viewing phases with explicit glasses guidance", () => {
+  it("renders 5 viewing phases and Luxor totality schedule with exact milestone times", () => {
     render(<SolarEclipseGlassesPage page={page} event={null} tours={tours} locale="en" />);
+    expect(screen.getByText("Luxor Totality Schedule (August 2, 2027)")).toBeInTheDocument();
+    expect(screen.getByText("Totality begins")).toBeInTheDocument();
+    expect(screen.getByText("1:02 PM")).toBeInTheDocument();
+    expect(screen.getByText("Maximum eclipse")).toBeInTheDocument();
+    expect(screen.getByText("1:05 PM")).toBeInTheDocument();
+    expect(screen.getByText("Totality ends")).toBeInTheDocument();
+    expect(screen.getByText("1:08 PM")).toBeInTheDocument();
+    expect(screen.getByText("Entire eclipse process:")).toBeInTheDocument();
+    expect(screen.getByText("Approximately 2 hours and 46 minutes.")).toBeInTheDocument();
     expect(screen.getByText("1. Partial Eclipse Begins")).toBeInTheDocument();
     expect(screen.getByText("3. Totality (Luxor Path Only)")).toBeInTheDocument();
-    expect(screen.getAllByText("Glasses ON")).toHaveLength(4);
-    expect(screen.getByText("Glasses OFF · Totality Only")).toBeInTheDocument();
-  });
-
-  it("renders ISO checklist, Safe vs Never Safe, optics warning, and Egypt regions table", () => {
-    render(<SolarEclipseGlassesPage page={page} event={null} tours={tours} locale="en" />);
-    expect(screen.getByText(/Confirm the ISO 12312-2 standard mark/)).toBeInTheDocument();
-    expect(screen.getByText("Safe Viewing Methods")).toBeInTheDocument();
-    expect(screen.getByText("Never Safe for Direct Viewing")).toBeInTheDocument();
-    expect(screen.getByText("Optics & Photography Safety")).toBeInTheDocument();
-    expect(screen.getByText("Luxor & Karnak")).toBeInTheDocument();
-    expect(screen.getByText("Aswan & Southern Nile")).toBeInTheDocument();
+    expect(screen.getAllByText("Silver Overlay ON")).toHaveLength(4);
+    expect(screen.getByText("Filter OFF · Totality Only")).toBeInTheDocument();
   });
 
   it("omits the FAQ section when no Dashboard FAQs exist for this page", () => {
@@ -138,37 +192,12 @@ describe("SolarEclipseGlassesPage", () => {
     expect(screen.getAllByRole("link", { name: "Make Your Trip" }).length).toBeGreaterThan(0);
   });
 
-  it("renders the Luxor totality timing schedule with milestone times and total duration", () => {
-    render(<SolarEclipseGlassesPage page={page} event={null} tours={tours} locale="en" />);
-    expect(
-      screen.getByRole("heading", { name: "Luxor Totality Schedule (August 2, 2027)" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Totality begins")).toBeInTheDocument();
-    expect(screen.getByText("1:02 PM")).toBeInTheDocument();
-    expect(screen.getByText("Maximum eclipse")).toBeInTheDocument();
-    expect(screen.getByText("1:05 PM")).toBeInTheDocument();
-    expect(screen.getByText("Totality ends")).toBeInTheDocument();
-    expect(screen.getByText("1:08 PM")).toBeInTheDocument();
-    expect(screen.getByText(/Entire eclipse process/)).toBeInTheDocument();
-    expect(screen.getByText("Approximately 2 hours and 46 minutes.")).toBeInTheDocument();
-  });
-
-  it("localizes full sales and guide copy and prefixes internal links for fr and de", () => {
+  it("localizes full campaign copy and internal links cleanly for fr and de", () => {
     const { unmount } = render(<SolarEclipseGlassesPage page={null} event={null} tours={[]} locale="fr" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Lunettes d'éclipse pour l'Égypte 2027");
-    expect(screen.getByText("Options de commande pour voyageurs, familles et groupes")).toBeInTheDocument();
-    expect(screen.getByText("Les 5 phases de l'éclipse")).toBeInTheDocument();
-    expect(screen.getByText("Méthodes sûres")).toBeInTheDocument();
+    expect(screen.getByText("Une monture, trois façons de la porter")).toBeInTheDocument();
     expect(screen.getByText("Calendrier de la totalité à Louxor (2 août 2027)")).toBeInTheDocument();
-    expect(screen.getByText("Début de la totalité")).toBeInTheDocument();
-    expect(screen.getByText("13:02")).toBeInTheDocument();
-    expect(screen.getByText("Maximum de l'éclipse")).toBeInTheDocument();
-    expect(screen.getByText("13:05")).toBeInTheDocument();
-    expect(screen.getByText("Fin de la totalité")).toBeInTheDocument();
-    expect(screen.getByText("13:08")).toBeInTheDocument();
-    expect(screen.getByText(/Durée totale de l'éclipse/)).toBeInTheDocument();
-    expect(screen.getByText("Environ 2 heures et 46 minutes.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir les circuits éclipse" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Voir nos circuits éclipse" })).toHaveAttribute(
       "href",
       "/fr/trips?title=eclipse",
     );
@@ -176,29 +205,28 @@ describe("SolarEclipseGlassesPage", () => {
 
     render(<SolarEclipseGlassesPage page={null} event={null} tours={[]} locale="de" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sonnenfinsternis-Brillen für Ägypten 2027");
-    expect(screen.getByText("Bestelloptionen für Reisende, Familien & Gruppen")).toBeInTheDocument();
-    expect(screen.getByText("Die 5 Phasen der Sonnenfinsternis")).toBeInTheDocument();
-    expect(screen.getByText("Sichere Methoden")).toBeInTheDocument();
+    expect(screen.getByText("Ein Rahmen, drei Tragevarianten")).toBeInTheDocument();
     expect(screen.getByText("Totalitäts-Zeitplan für Luxor (2. August 2027)")).toBeInTheDocument();
-    expect(screen.getByText("Beginn der Totalität")).toBeInTheDocument();
-    expect(screen.getByText("13:02")).toBeInTheDocument();
-    expect(screen.getByText("Maximum der Finsternis")).toBeInTheDocument();
-    expect(screen.getByText("Ende der Totalität")).toBeInTheDocument();
-    expect(screen.getByText("13:08")).toBeInTheDocument();
-    expect(screen.getByText(/Gesamter Finsternisverlauf/)).toBeInTheDocument();
-    expect(screen.getByText("Etwa 2 Stunden und 46 Minuten.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Finsternis-Touren ansehen" })).toHaveAttribute(
       "href",
       "/de/trips?title=eclipse",
     );
   });
 
-  it("does not contain banned marketing claims or fake urgency countdowns", () => {
-    const { container } = render(<SolarEclipseGlassesPage page={page} event={null} tours={[]} locale="en" />);
-    const text = container.textContent || "";
-    expect(text).not.toMatch(/free glasses included/i);
-    expect(text).not.toMatch(/countdown/i);
-    expect(text).not.toMatch(/limited stock|only \d+ left/i);
+  it("contains zero banned compliance terms or links to haloeclipse.com across all 7 locales", () => {
+    const serialized = JSON.stringify(solarEclipseGlassesCopy);
+    expect(serialized).not.toMatch(/certif|zertifiziert|认证|nasa approved|aas approved|100% safe|haloeclipse\.com/i);
+
+    const locales: Locale[] = ["en", "fr", "de", "it", "pt", "es", "zh"];
+    for (const loc of locales) {
+      const { container, unmount } = render(<SolarEclipseGlassesPage page={null} event={null} tours={[]} locale={loc} />);
+      expect(container.textContent || "").not.toMatch(/certif|zertifiziert|认证|nasa approved|aas approved|100% safe|free glasses included|countdown|limited stock/i);
+      const haloLinks = Array.from(container.querySelectorAll("a")).filter((a) =>
+        (a.getAttribute("href") || "").includes("haloeclipse"),
+      );
+      expect(haloLinks).toHaveLength(0);
+      unmount();
+    }
   });
 });
 
@@ -221,9 +249,17 @@ describe("mergeUniqueTours", () => {
 });
 
 describe("SolarEclipseOrderForm", () => {
-  it("validates missing required fields inline without calling apiPost", async () => {
+  it("validates missing required fields inline and updates live USD total on quantity selection", async () => {
     const ui = render(<SolarEclipseOrderForm locale="en" />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Request Quote & Availability" })).toBeEnabled());
+    const submitBtn = screen.getByRole("button", { name: "Reserve Your Set" });
+    await waitFor(() => expect(submitBtn).toBeEnabled());
+
+    const qtySelect = screen.getByLabelText("Number of Sets");
+    fireEvent.change(qtySelect, { target: { value: "3" } });
+    expect(screen.getByText("USD 690")).toBeInTheDocument();
+
+    fireEvent.change(qtySelect, { target: { value: "10+" } });
+    expect(screen.getByText("USD 2,300+ (confirmed on inquiry)")).toBeInTheDocument();
 
     fireEvent.submit(ui.container.querySelector("form")!);
 
@@ -231,9 +267,9 @@ describe("SolarEclipseOrderForm", () => {
     expect(screen.getAllByRole("alert").length).toBeGreaterThanOrEqual(4);
   });
 
-  it("submits sales order inquiry to Laravel contact-requests and redirects to /thankful", async () => {
+  it("submits eyewear set order inquiry to Laravel contact-requests and redirects to /thankful", async () => {
     const ui = render(<SolarEclipseOrderForm locale="en" />);
-    const submitBtn = screen.getByRole("button", { name: "Request Quote & Availability" });
+    const submitBtn = screen.getByRole("button", { name: "Reserve Your Set" });
     await waitFor(() => expect(submitBtn).toBeEnabled());
 
     fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: "Hatem Test" } });
@@ -246,11 +282,13 @@ describe("SolarEclipseOrderForm", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Phone number without country code" }), {
       target: { value: "1012345678" },
     });
-    fireEvent.change(screen.getByLabelText(/Pack Size/i), {
-      target: { value: "5–15 pairs (Family / Small Group)" },
+    fireEvent.change(screen.getByLabelText("Number of Sets"), {
+      target: { value: "2" },
     });
-    fireEvent.change(screen.getByLabelText(/City, Hotel or Delivery Notes/i), {
-      target: { value: "Arriving in Luxor Aug 1" },
+    fireEvent.click(screen.getByRole("radio", { name: "Tortie" }));
+    fireEvent.click(screen.getByRole("radio", { name: /pre-pay & collect/i }));
+    fireEvent.change(screen.getByLabelText(/Arrival Date, Hotel or Delivery Notes/i), {
+      target: { value: "Collect at Giza office" },
     });
 
     fireEvent.submit(ui.container.querySelector("form")!);
@@ -264,7 +302,8 @@ describe("SolarEclipseOrderForm", () => {
           phone: "+201012345678",
           country: "Egypt",
           subject: "Solar Eclipse 2027 Glasses Order Inquiry",
-          message: "[Order Pack: 5–15 pairs (Family / Small Group)]\nArriving in Luxor Aug 1",
+          message:
+            "[Product: The Eclipse Eyewear Set | Sets: 2 | Finish: Tortie | Booked with Sun Pyramids: No | Est. Total: USD 460]\nCollect at Giza office",
           type: "form_contact",
         },
         "en",

@@ -46,6 +46,8 @@ const en = {
   rentalCurrencyUnavailable: "Currency options are temporarily unavailable. Please try again before booking a rental.",
   returnRequired: "Return date and time are required for round trips.",
   returnBeforePickup: "The return must be on or after the pickup date and time.",
+  routeAvailable: "Rental route is available.",
+  locationsUnavailable: "Locations are temporarily unavailable. Refresh the page to try again.",
 };
 
 const copies = {
@@ -96,6 +98,8 @@ const copies = {
     returnRequired: "La date et l’heure de retour sont nécessaires pour un aller-retour.",
     returnBeforePickup: "Le retour ne peut pas précéder la date et l’heure de prise en charge.",
     endDateBeforeStart: "La date de départ doit être la même que la date d’arrivée ou être postérieure.",
+    routeAvailable: "L'itinéraire de location est disponible.",
+    locationsUnavailable: "Les lieux sont temporairement indisponibles. Actualisez la page pour réessayer.",
   },
   de: {
     transferType: "Transferart",
@@ -143,6 +147,8 @@ const copies = {
     returnRequired: "Für Hin- und Rückfahrten sind Rückfahrtdatum und -uhrzeit erforderlich.",
     returnBeforePickup: "Die Rückfahrt darf nicht vor dem Abholtermin liegen.",
     endDateBeforeStart: "Das Abreisedatum darf nicht vor dem Anreisedatum liegen.",
+    routeAvailable: "Die Mietstrecke ist verfügbar.",
+    locationsUnavailable: "Die Orte sind vorübergehend nicht verfügbar. Aktualisieren Sie die Seite, um es erneut zu versuchen.",
   },
   it: {
     transferType: "Tipo di trasferimento",
@@ -190,6 +196,8 @@ const copies = {
     returnRequired: "Per andata e ritorno servono la data e l’ora del ritorno.",
     returnBeforePickup: "Il ritorno non può precedere la data e l’ora del prelievo.",
     endDateBeforeStart: "La partenza deve essere il giorno dell’arrivo o un giorno successivo.",
+    routeAvailable: "L'itinerario del noleggio è disponibile.",
+    locationsUnavailable: "Le località sono temporaneamente non disponibili. Aggiorna la pagina per riprovare.",
   },
   pt: {
     transferType: "Tipo de traslado",
@@ -237,6 +245,8 @@ const copies = {
     returnRequired: "A data e o horário de retorno são obrigatórios para viagens de ida e volta.",
     returnBeforePickup: "O retorno deve ocorrer na data e no horário da retirada ou depois.",
     endDateBeforeStart: "A data de partida deve ser igual ou posterior à data de chegada.",
+    routeAvailable: "A rota de aluguel está disponível.",
+    locationsUnavailable: "Os locais estão temporariamente indisponíveis. Atualize a página para tentar novamente.",
   },
   es: {
     transferType: "Tipo de traslado",
@@ -284,6 +294,8 @@ const copies = {
     returnRequired: "La fecha y la hora de regreso son obligatorias para los traslados de ida y vuelta.",
     returnBeforePickup: "El regreso no puede ser anterior a la fecha y la hora de recogida.",
     endDateBeforeStart: "La fecha de salida debe ser igual o posterior a la fecha de llegada.",
+    routeAvailable: "La ruta de alquiler está disponible.",
+    locationsUnavailable: "Las ubicaciones están temporalmente no disponibles. Actualiza la página para volver a intentarlo.",
   },
   zh: {
     transferType: "接送类型",
@@ -331,6 +343,8 @@ const copies = {
     returnRequired: "往返接送必须填写返程日期和时间。",
     returnBeforePickup: "返程日期和时间不得早于接客日期和时间。",
     endDateBeforeStart: "离开日期必须为抵达当天或之后。",
+    routeAvailable: "租车路线可用。",
+    locationsUnavailable: "地点暂时不可用。请刷新页面后重试。",
   },
 } satisfies Record<Locale, typeof en>;
 
