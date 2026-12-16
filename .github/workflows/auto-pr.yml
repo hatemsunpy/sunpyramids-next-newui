@@ -1,0 +1,81 @@
+name: Auto-open PR on Secondary Repo
+
+on:
+  push:
+    branches:
+      - "feat/**"
+      - "fix/**"
+      - "perf/**"
+      - "refactor/**"
+      - "style/**"
+      - "ci/**"
+      - "chore/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  open-pr:
+    if: github.repository == 'SunPyramidsTours/sunpyramids-next-newui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Create Pull Request if needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          default_branch="$(gh repo view "$GH_REPO" --json defaultBranchRef --jq '.defaultBranchRef.name')"
+          if [ "$HEAD_BRANCH" = "$default_branch" ]; then
+            echo "Skipping default branch $HEAD_BRANCH"
+            exit 0
+          fi
+
+          ahead="$(gh api "repos/${GH_REPO}/compare/${default_branch}...${HEAD_BRANCH}" --jq '.ahead_by')"
+          if [ "$ahead" -eq 0 ]; then
+            echo "Branch $HEAD_BRANCH has 0 commits ahead of $default_branch; skipping PR."
+            exit 0
+          fi
+
+          existing_open="$(gh pr list --repo "$GH_REPO" --head "$HEAD_BRANCH" --base "$default_branch" --state open --json number --jq 'length')"
+          if [ "$existing_open" -gt 0 ]; then
+            echo "Open PR already exists for $HEAD_BRANCH; skipping."
+            exit 0
+          fi
+
+          matching_closed="$(gh pr list --repo "$GH_REPO" --head "$HEAD_BRANCH" --base "$default_branch" --state all --json headRefOid --jq "[.[] | select(.headRefOid == \"$HEAD_SHA\")] | length")"
+          if [ "$matching_closed" -gt 0 ]; then
+            echo "A PR already exists for commit $HEAD_SHA on $HEAD_BRANCH; skipping."
+            exit 0
+          fi
+
+          title="$(git log -1 --format=%s)"
+          body="$(git log -1 --format=%b)"
+          if [ -z "$body" ]; then
+            body="Automated PR created from branch \`${HEAD_BRANCH}\`."
+          fi
+
+          if ! pr_url="$(gh pr create --repo "$GH_REPO" --base "$default_branch" --head "$HEAD_BRANCH" --title "$title" --body "$body" 2>&1)"; then
+            if echo "$pr_url" | grep -qi "not permitted to create or approve pull requests"; then
+              echo "::error::Enable 'Allow GitHub Actions to create and approve pull requests' in Settings -> Actions -> General -> Workflow permissions for ${GH_REPO}."
+            fi
+            echo "$pr_url" >&2
+            exit 1
+          fi
+
+          echo "Created PR: $pr_url"
