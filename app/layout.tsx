@@ -9,6 +9,7 @@ import { ButtonGlassEffects } from "@/components/ButtonGlassEffects";
 import { ImageBlurEffects } from "@/components/ImageBlurEffects";
 import { NavigationLoadingBar } from "@/components/NavigationLoadingBar";
 import { ToastViewport } from "@/components/ToastViewport";
+import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
 import { isLocale } from "@/lib/locales";
 import "./globals.scss";
 
@@ -29,12 +30,22 @@ export const metadata: Metadata = {
     template: "%s | Sun Pyramids Tours",
   },
   description: "Sun Pyramids Tours offers Egypt tours, Nile cruises, day tours, and vacation packages.",
+  applicationName: "Sun Pyramids Tours",
+  appleWebApp: {
+    capable: true,
+    title: "Sun Pyramids",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#163a96",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -64,6 +75,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </noscript>
         {children}
         <Suspense fallback={null}><RouteAnalytics /></Suspense>
+        <Suspense fallback={null}><PwaInstallPrompt /></Suspense>
         <ThirdPartyScripts />
       </body>
     </html>

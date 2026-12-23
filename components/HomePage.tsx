@@ -103,7 +103,7 @@ export function HomePage({
           <SectionHeading
             description={copy.seasonalDescription}
             eyebrow={labels.seasonal}
-            href={withLocale("/event/egypt-christmas-event-2027", locale)}
+            href={withLocale("/event/egypt-christmas-event", locale)}
             linkLabel={copy.seeMore}
             title={copy.seasonalTitle}
           />

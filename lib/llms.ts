@@ -1,10 +1,15 @@
+import { API_BASE } from "@/lib/config";
 import { canonicalEgyptToursCategoryPath } from "@/lib/egypt-tours";
 import { locales } from "@/lib/locales";
 import { FRONTEND_ORIGIN } from "@/lib/seo";
 import { siteContact } from "@/lib/site-contact";
 import { catalogGroups } from "@/lib/sitemap/builders";
 import type { SitemapCatalog } from "@/lib/sitemap/types";
-import type { ApiPage, PublicSiteSettings, TripTaxonomy } from "@/types/api";
+import type { ApiPage, PublicSiteSettings, SiteSetting, TripTaxonomy } from "@/types/api";
+
+const LLMS_REVALIDATE_SECONDS = 86400;
+const LLMS_API_TIMEOUT_MS = 10_000;
+const LLMS_API_MAX_ATTEMPTS = 2;
 
 const CORE_COLLECTION_SPECS = [
   {
@@ -36,60 +41,169 @@ const CORE_COLLECTION_SPECS = [
 
 const KEY_PAGE_SPECS = [
   {
+    key: "blog",
     path: "/egypt-travel-guide",
     title: "Egypt Travel Guide",
     description: "Destination handbooks, historical context, and trip planning guides.",
   },
   {
+    key: "all-blogs",
     path: "/blogs/all-blogs",
     title: "Travel Blog",
     description: "Editorial articles covering Egyptian monuments, culture, and travel logistics.",
   },
   {
+    key: "events",
     path: "/events",
     title: "Events & Seasonal Experiences",
     description: "Special cultural and seasonal events in Egypt.",
   },
   {
+    key: "make-your-trip",
     path: "/make-your-trip",
     title: "Tailor-Made Trip Request",
     description: "Custom itinerary planning form for personalized multi-stop trips.",
   },
   {
+    key: "car-rental",
     path: "/rent-car",
     title: "Private Car Rental & Transfers",
     description: "Private vehicle hire and intercity transfers in Egypt.",
   },
   {
+    key: "about-us",
     path: "/about-us",
     title: "About Us",
     description: "Company background, operating standards, and licensed guiding team.",
   },
   {
+    key: "faqs",
     path: "/faqs",
     title: "Frequently Asked Questions",
     description: "Practical answers on visas, safety, permits, bookings, and logistics.",
   },
   {
+    key: "sustainability",
     path: "/sustainability",
     title: "Sustainability",
     description: "Responsible tourism commitments across local communities and heritage sites.",
   },
   {
+    key: "contact-us",
     path: "/contact-us",
     title: "Contact Us",
     description: "Direct inquiry channels, office address, and support contacts.",
   },
 ] as const;
 
+type LlmsApiPage = ApiPage & { key?: string; active?: boolean };
+
 function cleanLabel(item: Pick<ApiPage, "title" | "name" | "slug">, fallback = ""): string {
   const raw = item.title || item.name || fallback || item.slug || "";
   return raw.replace(/\s+/g, " ").trim();
 }
 
-function isEnabledIndexable(item: ApiPage): boolean {
-  if (item.enabled === false) return false;
+function isEnabledIndexable(item: LlmsApiPage): boolean {
+  if (item.enabled === false || item.active === false) return false;
   return !item.seo?.robots?.toLowerCase().includes("noindex");
+}
+
+function extractList<T>(payload: unknown): T[] {
+  if (!payload || typeof payload !== "object") return [];
+  const data = (payload as { data?: unknown }).data;
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === "object" && Array.isArray((data as { data?: unknown }).data)) {
+    return (data as { data: T[] }).data;
+  }
+  return [];
+}
+
+async function fetchLlmsJson(endpoint: string): Promise<unknown> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= LLMS_API_MAX_ATTEMPTS; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), LLMS_API_TIMEOUT_MS);
+    try {
+      const response = await fetch(new URL(endpoint, API_BASE), {
+        headers: { Accept: "application/json", "X-Localize": "en" },
+        next: { revalidate: LLMS_REVALIDATE_SECONDS },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error(`llms.txt API endpoint returned HTTP ${response.status}: ${endpoint}`);
+      }
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+      if (attempt < LLMS_API_MAX_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+        continue;
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error(`llms.txt API request failed: ${endpoint}`);
+}
+
+export type LlmsSourceData = {
+  catalog?: SitemapCatalog;
+  taxonomy: TripTaxonomy;
+  pages?: LlmsApiPage[];
+  settings?: PublicSiteSettings | null;
+};
+
+/**
+ * Loads only the lightweight Laravel endpoints needed for /llms.txt without
+ * reading cookies() or enumerating multi-megabyte tours/blogs sitemap pages.
+ * Keeps /llms.txt eligible for static prerendering + 24h ISR on Vercel.
+ */
+export async function loadLlmsData(): Promise<LlmsSourceData> {
+  const [categoriesPayload, destinationsPayload, pagesPayload, emailPayload] =
+    await Promise.all([
+      fetchLlmsJson("categories?includes=seo&page=1&page_limit=200&order_by=display_order,asc"),
+      fetchLlmsJson(
+        "destinations?includes=seo&parent.slug=egypt&order_by=display_order,asc&page=1&page_limit=200",
+      ),
+      fetchLlmsJson("pages?includes=seo&page=1&page_limit=100"),
+      fetchLlmsJson("settings?option_key=notification_emails").catch(() => null),
+    ]);
+
+  const allCategories = extractList<LlmsApiPage>(categoriesPayload);
+  const destinations = extractList<LlmsApiPage>(destinationsPayload);
+  const pages = extractList<LlmsApiPage>(pagesPayload);
+
+  if (allCategories.length === 0 && destinations.length === 0 && pages.length === 0) {
+    throw new Error("llms.txt source API returned no categories, destinations, or pages");
+  }
+
+  const emailSettings = extractList<SiteSetting>(emailPayload);
+  const emailOption = emailSettings.find((item) => item.option_key === "notification_emails");
+  const notificationEmails = Array.isArray(emailOption?.option_value)
+    ? emailOption.option_value.filter(
+        (item): item is string => typeof item === "string" && item.trim().length > 0,
+      )
+    : [];
+
+  return {
+    taxonomy: {
+      allCategories,
+      rootCategories: allCategories.filter((cat) => cat.parent_id == null),
+      childCategories: allCategories.filter((cat) => cat.parent_id != null),
+      destinations,
+      counts: {},
+      available: allCategories.length > 0 || destinations.length > 0,
+    },
+    pages,
+    settings: {
+      siteTitle: null,
+      notificationEmails,
+      socialLinks: [],
+      locationUrl: null,
+    },
+  };
 }
 
 function urlFor(path: string): string {
@@ -100,18 +214,23 @@ function urlFor(path: string): string {
 export function buildLlmsTxt({
   catalog,
   taxonomy,
+  pages,
   settings,
-}: {
-  catalog: SitemapCatalog;
-  taxonomy: TripTaxonomy;
-  settings?: PublicSiteSettings | null;
-}): string {
+}: LlmsSourceData): string {
   const indexableTaxonomyPaths = new Set(
-    catalog.taxonomies.map((record) => new URL(record.loc).pathname),
+    catalog ? catalog.taxonomies.map((record) => new URL(record.loc).pathname) : [],
   );
   const indexablePagePaths = new Set(
-    catalog.pages.map((record) => new URL(record.loc).pathname),
+    catalog ? catalog.pages.map((record) => new URL(record.loc).pathname) : [],
   );
+  const pagesByKey = new Map<string, LlmsApiPage>();
+  if (pages) {
+    for (const page of pages) {
+      if (typeof page.key === "string" && page.key.trim()) {
+        pagesByKey.set(page.key.trim(), page);
+      }
+    }
+  }
 
   const byId = new Map<number, ApiPage>();
   const bySlug = new Map<string, ApiPage>();
@@ -204,7 +323,12 @@ export function buildLlmsTxt({
   }
 
   const keyPageEntries = KEY_PAGE_SPECS.flatMap((spec) => {
-    if (indexablePagePaths.size > 0 && !indexablePagePaths.has(spec.path)) return [];
+    if (catalog) {
+      if (indexablePagePaths.size > 0 && !indexablePagePaths.has(spec.path)) return [];
+    } else if (pagesByKey.size > 0) {
+      const page = pagesByKey.get(spec.key);
+      if (!page || !isEnabledIndexable(page)) return [];
+    }
     return [`- [${spec.title}](${urlFor(spec.path)}): ${spec.description}`];
   });
   if (keyPageEntries.length > 0) {
@@ -212,9 +336,16 @@ export function buildLlmsTxt({
   }
 
   lines.push("", "## Sitemaps", `- [Sitemap Index](${urlFor("/sitemap.xml")}): Master XML sitemap index for all crawlable URLs.`);
-  for (const group of catalogGroups(catalog)) {
-    const total = group.records.reduce((sum, r) => sum + r.locales.length, 0);
-    lines.push(`- [${group.route}](${urlFor(group.route)}): XML sitemap containing ${total} localized URLs.`);
+  if (catalog) {
+    for (const group of catalogGroups(catalog)) {
+      const total = group.records.reduce((sum, r) => sum + r.locales.length, 0);
+      lines.push(`- [${group.route}](${urlFor(group.route)}): XML sitemap containing ${total} localized URLs.`);
+    }
+  } else {
+    lines.push(
+      `- [/sitemap-pages.xml](${urlFor("/sitemap-pages.xml")}): Localized pages, events, travel guides, categories, and destinations.`,
+      `- [/sitemap-posts.xml](${urlFor("/sitemap-posts.xml")}): Localized blog articles.`,
+    );
   }
 
   const contactEmail = settings?.notificationEmails?.[0] || siteContact.safeFallbackEmails[0];

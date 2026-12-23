@@ -2,7 +2,7 @@ import { MakeYourTripCTA } from "@/components/tour/MakeYourTripCTA";
 import { RelatedTours } from "@/components/tour/RelatedTours";
 import { TourBreadcrumb } from "@/components/tour/TourBreadcrumb";
 import { TourGallery } from "@/components/tour/TourGallery";
-import { TourHighlights } from "@/components/tour/TourHighlights";
+import { hasTourHighlightsSection, TourHighlights } from "@/components/tour/TourHighlights";
 import { TourHero } from "@/components/tour/TourHero";
 import { TourInclusions } from "@/components/tour/TourInclusions";
 import { TourItinerary } from "@/components/tour/TourItinerary";
@@ -36,7 +36,7 @@ export function TourPage({
       || tour?.category?.name
       || tour?.destinations?.length,
   );
-  const hasHighlights = Boolean(tour?.highlights || tour?.destinations?.some((destination) => destination.enabled));
+  const hasHighlights = hasTourHighlightsSection(tour);
   const hasInclusions = Boolean(tour?.included || tour?.excluded);
 
   return (
