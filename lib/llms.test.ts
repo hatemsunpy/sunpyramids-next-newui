@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { buildLlmsTxt } from "@/lib/llms";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildLlmsTxt, loadLlmsData } from "@/lib/llms";
 import type { SitemapCatalog } from "@/lib/sitemap/types";
 import type { TripTaxonomy } from "@/types/api";
 
@@ -74,5 +74,83 @@ describe("buildLlmsTxt", () => {
     expect(txt).not.toContain("dahabiyat");
     expect(txt).not.toContain("hidden-city");
     expect(txt).not.toMatch(/\$\d+/);
+  });
+
+  it("filters key pages and categories directly without requiring the full sitemap catalog", () => {
+    const txt = buildLlmsTxt({
+      taxonomy,
+      pages: [
+        { key: "about-us", slug: "about-us", enabled: true },
+        { key: "faqs", slug: "faqs", enabled: false },
+        { key: "events", slug: "events", seo: { robots: "noindex, nofollow" } },
+      ],
+      settings: {
+        siteTitle: null,
+        notificationEmails: ["hello@sunpyramidstours.com"],
+        socialLinks: [],
+        locationUrl: null,
+      },
+    });
+
+    expect(txt.startsWith("# Sun Pyramids Tours\n\n> ")).toBe(true);
+    expect(txt).toContain("https://sunpyramidstours.com/about-us)");
+    expect(txt).not.toContain("https://sunpyramidstours.com/faqs)");
+    expect(txt).not.toContain("https://sunpyramidstours.com/events)");
+    expect(txt).not.toContain("dahabiyat");
+    expect(txt).not.toContain("hidden-city");
+    expect(txt).toContain("https://sunpyramidstours.com/sitemap.xml)");
+    expect(txt).toContain("https://sunpyramidstours.com/sitemap-pages.xml)");
+    expect(txt).toContain("https://sunpyramidstours.com/sitemap-posts.xml)");
+    expect(txt).not.toMatch(/containing \d+ localized URLs/);
+    expect(txt).toContain("Email: hello@sunpyramidstours.com");
+  });
+});
+
+describe("loadLlmsData", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("fetches only lightweight categories, destinations, pages, and notification_emails endpoints", async () => {
+    const requestedUrls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.includes("/categories?")) {
+        return Response.json({
+          data: { data: [{ id: 13, slug: "one-day-tours", title: "One Day Tours", parent_id: 1 }] },
+        });
+      }
+      if (url.includes("/destinations?")) {
+        return Response.json({
+          data: { data: [{ id: 1, slug: "cairo", title: "Cairo" }] },
+        });
+      }
+      if (url.includes("/pages?")) {
+        return Response.json({
+          data: { data: [{ key: "about-us", slug: "about-us", enabled: true }] },
+        });
+      }
+      if (url.includes("option_key=notification_emails")) {
+        return Response.json({
+          data: [{ option_key: "notification_emails", option_value: ["info@sunpyramidstours.com"] }],
+        });
+      }
+      throw new Error(`Unexpected endpoint: ${url}`);
+    });
+
+    const data = await loadLlmsData();
+    expect(requestedUrls).toHaveLength(4);
+    expect(requestedUrls.some((url) => url.includes("/tours"))).toBe(false);
+    expect(requestedUrls.some((url) => url.includes("/blogs"))).toBe(false);
+    expect(data.taxonomy.allCategories).toHaveLength(1);
+    expect(data.taxonomy.destinations).toHaveLength(1);
+    expect(data.pages).toHaveLength(1);
+    expect(data.settings?.notificationEmails).toEqual(["info@sunpyramidstours.com"]);
+  });
+
+  it("throws when all core endpoints return empty lists so ISR keeps last-known-good output", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ data: { data: [] } }));
+    await expect(loadLlmsData()).rejects.toThrow("no categories, destinations, or pages");
   });
 });

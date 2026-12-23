@@ -1,19 +1,15 @@
-import { getPublicSiteSettings, getTripTaxonomy } from "@/lib/data";
-import { buildLlmsTxt } from "@/lib/llms";
+import { buildLlmsTxt, loadLlmsData } from "@/lib/llms";
 import { SITEMAP_REVALIDATE_SECONDS } from "@/lib/sitemap/config";
-import { getSitemapCatalog } from "@/lib/sitemap/service";
 
+// Prerender statically at build time and refresh via ISR (stale-while-revalidate)
+// so /llms.txt always responds well within Lighthouse's ~2s Agentic Browsing timeout.
 // Route segment config must be a statically analyzable literal in Next.js.
+export const dynamic = "force-static";
 export const revalidate = 86400;
-export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [catalog, taxonomy, settings] = await Promise.all([
-    getSitemapCatalog(),
-    getTripTaxonomy("en"),
-    getPublicSiteSettings("en"),
-  ]);
-  const body = buildLlmsTxt({ catalog, taxonomy, settings });
+  const data = await loadLlmsData();
+  const body = buildLlmsTxt(data);
   return new Response(body, {
     status: 200,
     headers: {
