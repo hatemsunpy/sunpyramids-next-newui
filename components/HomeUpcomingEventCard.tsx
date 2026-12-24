@@ -4,6 +4,7 @@ import type { ApiPage, Locale } from "@/types/api";
 import { withLocale } from "@/lib/locales";
 import { parseLocalCalendarDate, getEventCountdownDays, formatCalendarDate } from "@/lib/local-date";
 import { homeCopy, formatEventCountdown } from "@/lib/home-copy";
+import { normalizeImageUrl } from "@/lib/responsive-image";
 
 type Props = {
   event: ApiPage;
@@ -33,7 +34,7 @@ export function HomeUpcomingEventCard({ event, locale = "en" }: Props) {
     event.image ||
     event.banner ||
     "/images/mainBanner.webp";
-  const image = rawImage.startsWith("http") ? encodeURI(rawImage) : rawImage;
+  const image = normalizeImageUrl(rawImage);
 
   // Calendar date parsing
   const parsedDate = parseLocalCalendarDate(dateStr);
