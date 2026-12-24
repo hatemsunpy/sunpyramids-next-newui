@@ -23,6 +23,17 @@ const themeScript = `(() => {
   document.documentElement.style.colorScheme = theme;
 })();`;
 
+const installPromptCaptureScript = `(() => {
+  window.__sptDeferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    window.__sptDeferredInstallPrompt = event;
+  });
+  window.addEventListener("appinstalled", () => {
+    window.__sptDeferredInstallPrompt = null;
+  });
+})();`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://sunpyramidstours.com"),
   title: {
@@ -57,6 +68,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <link rel="preload" href="/fonts/TripSans-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/TripSans-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: installPromptCaptureScript }} />
       </head>
       <body>
         <Suspense fallback={null}><NavigationLoadingBar /></Suspense>
