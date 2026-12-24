@@ -9,15 +9,11 @@ import { AccountFlow, AuthFlow, AuthTopNav, CartFlow } from "@/components/Custom
 import { DestinationCard } from "@/components/DestinationCard";
 import { DiscoveryHero } from "@/components/DiscoveryHero";
 import { EmptyState } from "@/components/EmptyState";
-import { EventDetails, EventHeroFacts } from "@/components/EventDetails";
-import { EventRelatedBlogs } from "@/components/EventRelatedBlogs";
-import { OfferCountdown } from "@/components/OfferCountdown";
 import { PaymentCallbackKind, PaymentCallbackStatus } from "@/components/PaymentCallbackStatus";
 import { TourCard } from "@/components/TourCard";
 import { TrustIndexLoader } from "@/components/TrustIndexLoader";
 import { withLocale } from "@/lib/locales";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import { removeItinerarySeparators } from "@/lib/event-itinerary-html";
 import { APPROVED_BRAND_LOGO, siteContact } from "@/lib/site-contact";
 import { uiCopy } from "@/lib/ui-copy";
 import { getImageBlurDataURL } from "@/lib/image-blur.server";
@@ -296,113 +292,7 @@ export function TravelGuidePage({
 }
 
 
-export function EventDetailPage({
-  event,
-  relatedTours,
-  locale = "en",
-}: {
-  event: ApiPage | null;
-  relatedTours: Tour[];
-  locale?: Locale;
-}) {
-  const title = event?.title || event?.name || "Egypt Event";
-  const image = event?.banner || event?.featured_image || event?.image || "/images/eventsHero.png";
-  const eventDate = typeof event?.date === "string" && event.date.trim().length > 0 ? event.date.trim() : null;
-
-  return (
-    <main className="event-detail-page">
-      <header className="event-hero">
-        <div className="event-hero-inner">
-          <nav className="editorial-breadcrumb" aria-label="Breadcrumb">
-            <Link href={withLocale("/", locale)}>Home</Link>
-            <span className="separator" aria-hidden="true">›</span>
-            <Link href={withLocale("/events", locale)}>Events</Link>
-            <span className="separator" aria-hidden="true">›</span>
-            <span className="current" aria-current="page">{title}</span>
-          </nav>
-
-          <div className="event-hero-grid">
-            <div className="event-hero-copy">
-              <h1 className="event-hero-title">{title}</h1>
-              <EventHeroFacts event={event} />
-              {eventDate && (
-                <div className="event-countdown" role="timer" aria-label={`Time remaining before ${title}`}>
-                  <OfferCountdown endDate={eventDate} locale={locale} />
-                </div>
-              )}
-              <div className="event-hero-actions">
-                <a className="event-cta-primary" href="#event-booking">Inquire About Event</a>
-                <a className="event-cta-secondary" href="#event-overview">About the event</a>
-              </div>
-            </div>
-            <div className="event-hero-media">
-              <Image
-                src={image}
-                alt={title}
-                fill
-                priority
-                sizes="(max-width: 960px) 100vw, 55vw"
-              />
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <section className="event-main">
-        <div className="editorial-container">
-          <div className="event-layout">
-            <article id="event-overview" className="event-overview" tabIndex={-1}>
-              <h2 className="event-overview-head">About the event</h2>
-              <div
-                className="editorial-prose"
-                dangerouslySetInnerHTML={{ __html: removeItinerarySeparators(sanitizeHtml(event?.description || event?.content)) }}
-              />
-            </article>
-
-            <aside className="event-rail">
-              <div className="event-rail-inner">
-                <EventDetails event={event} />
-                <div id="event-booking" className="event-booking-card" tabIndex={-1}>
-                  <h3 className="event-booking-head">Book Your Ticket</h3>
-                  <ContactForm locale={locale} submitLabel="Inquire About Event" />
-                </div>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      {relatedTours.length > 0 && (
-        <section className="editorial-related-section">
-          <div className="editorial-container">
-            <div className="section-header">
-              <h2>Related Tours & Experiences</h2>
-              <Link className="see-more" href={withLocale("/trips", locale)}>
-                View all tours &rarr;
-              </Link>
-            </div>
-            <div className="discovery-grid">
-              {relatedTours.slice(0, 3).map((tour) => (
-                <TourCard key={tour.id || tour.slug} tour={tour} locale={locale} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      <Suspense fallback={null}><EventRelatedBlogs locale={locale} /></Suspense>
-
-      <section className="section-pad container-shell event-reviews-block">
-        <h2 className="event-reviews-heading">Clients Feedback</h2>
-        <div className="event-reviews" id="event-reviews" />
-      </section>
-      <TrustIndexLoader
-        containerId="event-reviews"
-        script="https://cdn.trustindex.io/loader.js?1d15b034519c8049128609a4d4e"
-      />
-    </main>
-  );
-}
+export { EventDetailPage } from "@/components/EventDetailPage";
 
 export async function MarketingLandingPage({ page, tours, locale = "en" }: { page: ApiPage | null; tours: Tour[]; locale?: Locale }) {
   const copy = uiCopy(locale);

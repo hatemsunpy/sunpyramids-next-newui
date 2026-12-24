@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { remoteImageURL, responsiveImageSource } from "./responsive-image";
+import { normalizeImageUrl, remoteImageURL, responsiveImageSource } from "./responsive-image";
 
 describe("responsive image helpers", () => {
   it("recognizes valid remote image URLs from allowed hosts", () => {
@@ -45,5 +45,31 @@ describe("responsive image helpers", () => {
     expect(responsiveImageSource("/images/logo.webp?q=1", 190)).toBe("/images/logo.webp?q=1");
     expect(responsiveImageSource("/images/logos.webp", 190)).toBe("/images/logos.webp");
     expect(responsiveImageSource("/images/banner.webp", 190)).toBe("/images/banner.webp");
+  });
+});
+
+describe("normalizeImageUrl", () => {
+  it("keeps already percent-encoded URLs unchanged without double-encoding", () => {
+    const encoded = "https://cdn.sunpyramidstours.com/Events%20Photos/New%20Events%202027/new-year-egypt.webp";
+    expect(normalizeImageUrl(encoded)).toBe(encoded);
+  });
+
+  it("percent-encodes unencoded spaces in remote URLs", () => {
+    const raw = "https://cdn.sunpyramidstours.com/Events Photos/Featured/Abu Simbel Sun Festival - Feb 2026.webp";
+    expect(normalizeImageUrl(raw)).toBe(
+      "https://cdn.sunpyramidstours.com/Events%20Photos/Featured/Abu%20Simbel%20Sun%20Festival%20-%20Feb%202026.webp",
+    );
+  });
+
+  it("normalizes mixed encoded and raw spaces without double-encoding", () => {
+    const mixed = "https://cdn.sunpyramidstours.com/Events%20Photos/New Events 2027/ramadan-lanterns-cairo.webp";
+    expect(normalizeImageUrl(mixed)).toBe(
+      "https://cdn.sunpyramidstours.com/Events%20Photos/New%20Events%202027/ramadan-lanterns-cairo.webp",
+    );
+  });
+
+  it("returns local paths and malformed http URLs unchanged without throwing", () => {
+    expect(normalizeImageUrl("/images/mainBanner.webp")).toBe("/images/mainBanner.webp");
+    expect(normalizeImageUrl("https://[invalid")).toBe("https://[invalid");
   });
 });

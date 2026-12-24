@@ -2,6 +2,7 @@ import Image from "@/components/ResponsiveImage";
 import Link from "next/link";
 import type { ApiPage, Locale } from "@/types/api";
 import { withLocale } from "@/lib/locales";
+import { normalizeImageUrl } from "@/lib/responsive-image";
 
 export function DestinationCard({
   destination,
@@ -23,7 +24,7 @@ export function DestinationCard({
     destination.image ||
     destination.banner ||
     "/images/mainBanner.webp";
-  const image = rawImage.startsWith("http") ? encodeURI(rawImage) : rawImage;
+  const image = normalizeImageUrl(rawImage);
   const Heading = headingLevel === 3 ? "h3" : "h2";
 
   return (

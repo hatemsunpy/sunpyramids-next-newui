@@ -5,6 +5,17 @@ const imageHosts = new Set([
   "pub-5ccb6ad334fb427684d7f3fa11a34197.r2.dev",
 ]);
 
+export function normalizeImageUrl(source: string): string {
+  if (!source.startsWith("http://") && !source.startsWith("https://")) {
+    return source;
+  }
+  try {
+    return new URL(source).href;
+  } catch {
+    return source;
+  }
+}
+
 export function remoteImageURL(source: string): URL | undefined {
   let url: URL;
   try { url = new URL(source); } catch { return; }

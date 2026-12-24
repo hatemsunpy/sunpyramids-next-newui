@@ -148,12 +148,14 @@ export function EventDetails({ event }: { event: ApiPage | null }) {
       <h3 className="event-details-head">Event Details</h3>
       <dl className="event-details-list">
         {rows.map((row) => (
-          <div className="event-details-row" key={row.key}>
+          <div className="event-details-row" data-row-key={row.key} key={row.key}>
             <dt>
               <DetailIcon className="event-details-icon">{row.icon}</DetailIcon>
               <span>{row.label}</span>
             </dt>
-            <dd>{row.value}</dd>
+            <dd>
+              {row.key === "status" ? <span className="event-details-status-pill">{row.value}</span> : row.value}
+            </dd>
           </div>
         ))}
       </dl>

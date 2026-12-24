@@ -62,14 +62,77 @@ describe("PwaInstallPrompt", () => {
     vi.useFakeTimers();
     mockedPathname = "/";
     window.localStorage.clear();
+    window.__sptDeferredInstallPrompt = null;
     setStandalone(false);
     setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0");
   });
 
   afterEach(() => {
     cleanup();
+    window.__sptDeferredInstallPrompt = null;
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("recovers a pre-hydration beforeinstallprompt captured on window", async () => {
+    const promptFn = vi.fn().mockResolvedValue(undefined);
+    const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt: promptFn,
+      userChoice: Promise.resolve({ outcome: "accepted" as const, platform: "web" }),
+    });
+    window.__sptDeferredInstallPrompt = event;
+
+    render(<PwaInstallPrompt />);
+
+    act(() => {
+      vi.advanceTimersByTime(2600);
+    });
+
+    expect(screen.getByRole("button", { name: "Install" })).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Install" }));
+    });
+    expect(promptFn).toHaveBeenCalledTimes(1);
+    expect(window.__sptDeferredInstallPrompt).toBeNull();
+  });
+
+  it("shows desktop Chromium fallback guide and upgrades to Install when beforeinstallprompt fires late", () => {
+    render(<PwaInstallPrompt />);
+
+    act(() => {
+      vi.advanceTimersByTime(3600);
+    });
+
+    expect(screen.getByText(/Install icon in the address bar/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Install" })).not.toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+          prompt: vi.fn().mockResolvedValue(undefined),
+          userChoice: Promise.resolve({ outcome: "accepted" as const, platform: "web" }),
+        }),
+      );
+    });
+
+    expect(screen.getByRole("button", { name: "Install" })).toBeInTheDocument();
+  });
+
+  it("shows macOS Safari Add to Dock guide and stays hidden on desktop Firefox", () => {
+    setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Version/17.5 Safari/605.1.15");
+    const { unmount } = render(<PwaInstallPrompt />);
+    act(() => {
+      vi.advanceTimersByTime(2600);
+    });
+    expect(screen.getByText(/Add to Dock/i)).toBeInTheDocument();
+    unmount();
+
+    setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0");
+    render(<PwaInstallPrompt />);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.queryByText("Install Sun Pyramids Tours")).not.toBeInTheDocument();
   });
 
   it("shows native install prompt on beforeinstallprompt and calls prompt() on click", async () => {
